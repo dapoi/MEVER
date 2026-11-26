@@ -41,7 +41,7 @@ fun MeverFeatureCard(
     desc: String,
     cardColor: Color,
     modifier: Modifier = Modifier,
-    maxLines: Int = Int.MAX_VALUE,
+    maxLinesDesc: Int = Int.MAX_VALUE,
     titleStyle: TextStyle = typography.bodyBold3,
     descStyle: TextStyle = typography.label3,
     onClick: () -> Unit
@@ -100,6 +100,7 @@ fun MeverFeatureCard(
                 modifier = Modifier.fillMaxWidth(),
                 text = title,
                 style = titleStyle,
+                maxLines = 1,
                 color = colors.blackWhite
             )
             Spacer(modifier = Modifier.size(Dp4))
@@ -107,7 +108,7 @@ fun MeverFeatureCard(
                 modifier = Modifier.fillMaxWidth(),
                 text = desc,
                 style = descStyle,
-                maxLines = maxLines,
+                maxLines = maxLinesDesc,
                 overflow = Ellipsis,
                 color = colors.alwaysGray
             )

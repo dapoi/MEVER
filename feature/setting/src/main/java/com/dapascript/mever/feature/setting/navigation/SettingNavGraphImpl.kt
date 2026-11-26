@@ -3,8 +3,7 @@ package com.dapascript.mever.feature.setting.navigation
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Spring.DampingRatioNoBouncy
-import androidx.compose.animation.core.Spring.StiffnessLow
-import androidx.compose.animation.core.Spring.StiffnessVeryLow
+import androidx.compose.animation.core.Spring.StiffnessMedium
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -49,7 +48,7 @@ internal class SettingNavGraphImpl @Inject constructor() : BaseNavGraph {
                         initialOffsetY = { it },
                         animationSpec = spring(
                             dampingRatio = DampingRatioNoBouncy,
-                            stiffness = StiffnessVeryLow
+                            stiffness = StiffnessMedium
                         )
                     ) togetherWith ExitTransition.KeepUntilTransitionsFinished
                 }
@@ -58,7 +57,7 @@ internal class SettingNavGraphImpl @Inject constructor() : BaseNavGraph {
                         targetOffsetY = { it },
                         animationSpec = spring(
                             dampingRatio = DampingRatioNoBouncy,
-                            stiffness = StiffnessLow
+                            stiffness = StiffnessMedium
                         )
                     )
                 }

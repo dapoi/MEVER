@@ -41,12 +41,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults.Thumb
 import androidx.compose.material3.SliderDefaults.Track
 import androidx.compose.material3.SliderDefaults.colors
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -619,7 +618,6 @@ private fun VideoCenterControlSection(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun VideoBottomControlSection(
     videoTimer: Long,
@@ -635,9 +633,18 @@ private fun VideoBottomControlSection(
     var isSeeking by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
 
-    LaunchedEffect(videoTimer) {
+    val safeDuration = totalDuration.toFloat().coerceAtLeast(1f)
+    val sliderState = remember(safeDuration) {
+        SliderState(
+            value = sliderPosition.coerceIn(0f, safeDuration),
+            trackRange = 0f..safeDuration
+        )
+    }
+
+    LaunchedEffect(videoTimer, totalDuration) {
         if (!isSeeking) {
             sliderPosition = videoTimer.toFloat()
+            sliderState.value = sliderPosition.coerceIn(0f, safeDuration)
         }
     }
 
@@ -647,33 +654,30 @@ private fun VideoBottomControlSection(
     ) {
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp0) {
             Slider(
+                state = sliderState,
                 modifier = Modifier.fillMaxWidth(),
-                value = sliderPosition.coerceIn(0f, totalDuration.toFloat()),
                 interactionSource = interactionSource,
-                valueRange = 0f..totalDuration.toFloat(),
-                onValueChange = {
+                onValueChange = { newValue ->
                     isSeeking = true
-                    sliderPosition = it
+                    sliderPosition = newValue
                 },
                 onValueChangeFinished = {
                     onChangeSeekbar(sliderPosition)
                     isSeeking = false
                 },
-                track = { sliderState ->
+                track = { state ->
+                    val bufferFraction = if (totalDuration > 0) {
+                        (bufferProgress / totalDuration.toFloat()).coerceIn(0f, 1f)
+                    } else 0f
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(
-                                (bufferProgress / totalDuration.toFloat()).coerceIn(
-                                    0f,
-                                    1f
-                                )
-                            )
+                            .fillMaxWidth(bufferFraction)
                             .height(Dp6)
                             .background(color = MeverWhite.copy(alpha = 0.7f), shape = CircleShape)
                     )
                     Track(
                         modifier = Modifier.height(Dp6),
-                        sliderState = sliderState,
+                        sliderState = state,
                         drawStopIndicator = null,
                         thumbTrackGapSize = Dp0,
                         trackInsideCornerSize = Dp0,
@@ -684,12 +688,10 @@ private fun VideoBottomControlSection(
                     )
                 },
                 thumb = {
-                    Thumb(
+                    Box(
                         modifier = Modifier
                             .size(Dp16)
-                            .clip(shape = CircleShape),
-                        colors = colors(thumbColor = colors.alwaysPurple),
-                        interactionSource = interactionSource
+                            .background(color = colors.alwaysPurple, shape = CircleShape)
                     )
                 }
             )

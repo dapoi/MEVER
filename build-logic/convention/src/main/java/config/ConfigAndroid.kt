@@ -9,6 +9,7 @@ import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import util.ProjectConstants.BASE_NAME
+import util.ProjectConstants.COMPILE_SDK_MINOR
 import util.ProjectConstants.MAX_SDK_VERSION
 import util.ProjectConstants.MIN_SDK_VERSION
 import util.ProjectConstants.freeCompiler
@@ -23,6 +24,7 @@ internal fun Project.configAndroid(extension: Any) {
 
 private fun ApplicationExtension.configure(project: Project) = apply {
     compileSdk = MAX_SDK_VERSION
+    compileSdkMinor = COMPILE_SDK_MINOR
     namespace = if (project.name == "app") BASE_NAME
     else "$BASE_NAME.${project.path.replace(":", ".").substring(1)}"
 
@@ -89,6 +91,7 @@ private fun ApplicationExtension.configure(project: Project) = apply {
 
 private fun LibraryExtension.configure(project: Project) = apply {
     compileSdk = MAX_SDK_VERSION
+    compileSdkMinor = COMPILE_SDK_MINOR
     namespace = "$BASE_NAME.${project.path.replace(":", ".").substring(1)}"
 
     defaultConfig {

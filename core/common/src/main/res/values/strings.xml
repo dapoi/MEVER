@@ -252,9 +252,8 @@
     <string name="app_icon">App Icon</string>
     <string name="app_icon_desc">Customize your home screen launcher icon</string>
     <string name="theme_palette_default">Classic Purple</string>
-    <string name="theme_palette_doodle">Doodle (B&amp;W)</string>
     <string name="icon_default">Classic</string>
-    <string name="icon_doodle">Doodle</string>
+    <string name="icon_doodle" translatable="false">Doodle</string>
     <string name="app_icon_changed">App icon updated successfully</string>
     <string name="change_app_icon_title">Change App Icon</string>
     <string name="change_app_icon_desc">Do you want to update your home screen launcher icon?</string>

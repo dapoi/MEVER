@@ -113,7 +113,7 @@ fun MeverMenuItem(
                     trailingType.trailingTitle?.let { title ->
                         Text(
                             text = title,
-                            style = themeTypography.body2,
+                            style = themeTypography.body3,
                             color = if (enabled) themeColors.blackWhite.copy(alpha = 0.7f) else themeColors.blackWhite.copy(
                                 alpha = 0.38f
                             )

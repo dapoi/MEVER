@@ -53,6 +53,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.SnackbarDuration.Long
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -432,17 +433,19 @@ internal fun AiBackgroundRemovalScreen(
                                 color = colors.grayLightGray
                             )
                         }
+                        val hueSliderState = remember(hue) {
+                            SliderState(value = hue, trackRange = 0f..360f)
+                        }
                         Slider(
+                            state = hueSliderState,
                             modifier = Modifier.height(24.dp),
-                            value = hue,
                             onValueChange = { hue = it },
-                            valueRange = 0f..360f,
                             colors = SliderDefaults.colors(
                                 thumbColor = colors.alwaysPurple,
                                 activeTrackColor = MeverTransparent,
                                 inactiveTrackColor = MeverTransparent
                             ),
-                            track = {
+                            track = { _ ->
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -476,17 +479,19 @@ internal fun AiBackgroundRemovalScreen(
                                 color = colors.grayLightGray
                             )
                         }
+                        val saturationSliderState = remember(saturation) {
+                            SliderState(value = saturation, trackRange = 0f..1f)
+                        }
                         Slider(
+                            state = saturationSliderState,
                             modifier = Modifier.height(24.dp),
-                            value = saturation,
                             onValueChange = { saturation = it },
-                            valueRange = 0f..1f,
                             colors = SliderDefaults.colors(
                                 thumbColor = colors.alwaysPurple,
                                 activeTrackColor = MeverTransparent,
                                 inactiveTrackColor = MeverTransparent
                             ),
-                            track = {
+                            track = { _ ->
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -520,17 +525,19 @@ internal fun AiBackgroundRemovalScreen(
                                 color = colors.grayLightGray
                             )
                         }
+                        val valueSliderState = remember(value) {
+                            SliderState(value = value, trackRange = 0f..1f)
+                        }
                         Slider(
+                            state = valueSliderState,
                             modifier = Modifier.height(24.dp),
-                            value = value,
                             onValueChange = { value = it },
-                            valueRange = 0f..1f,
                             colors = SliderDefaults.colors(
                                 thumbColor = colors.alwaysPurple,
                                 activeTrackColor = MeverTransparent,
                                 inactiveTrackColor = MeverTransparent
                             ),
-                            track = {
+                            track = { _ ->
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
