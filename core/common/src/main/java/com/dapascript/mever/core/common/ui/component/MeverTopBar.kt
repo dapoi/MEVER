@@ -1,8 +1,9 @@
 package com.dapascript.mever.core.common.ui.component
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,11 +14,11 @@ import com.dapascript.mever.core.common.ui.attr.MeverTopBarAttr.title
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverTransparent
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MeverTopBar(
     topBarArgs: TopBarArgs,
     modifier: Modifier = Modifier,
+    windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
     onClickBack: (() -> Unit)? = null
 ) = with(topBarArgs) {
     if (isCenterTitle) {
@@ -34,7 +35,8 @@ fun MeverTopBar(
                 navigationIconContentColor = iconBackColor ?: colors.blackWhite,
                 titleContentColor = titleColor ?: colors.blackWhite,
                 actionIconContentColor = actionMenusColor ?: colors.blackWhite
-            )
+            ),
+            windowInsets = windowInsets
         )
     } else {
         TopAppBar(
@@ -50,7 +52,8 @@ fun MeverTopBar(
                 navigationIconContentColor = iconBackColor ?: colors.blackWhite,
                 titleContentColor = titleColor ?: colors.blackWhite,
                 actionIconContentColor = actionMenusColor ?: colors.blackWhite
-            )
+            ),
+            windowInsets = windowInsets
         )
     }
 }

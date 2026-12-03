@@ -16,6 +16,7 @@ import android.os.Build.VERSION.SDK_INT
 import android.os.Build.VERSION_CODES.S
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Spring.DampingRatioNoBouncy
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -24,7 +25,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Arrangement.SpaceBetween
 import androidx.compose.foundation.layout.Arrangement.SpaceEvenly
 import androidx.compose.foundation.layout.Arrangement.spacedBy
@@ -32,13 +35,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -53,6 +59,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +67,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.BottomCenter
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.CenterVertically
@@ -67,13 +75,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ColorFilter.Companion.tint
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toAndroidRectF
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight.Companion.Medium
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.toRect
 import androidx.core.net.toUri
@@ -113,10 +124,12 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp10
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp24
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp28
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp48
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp6
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.MeverBlack
 import com.dapascript.mever.core.common.ui.theme.MeverDark
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
@@ -134,6 +147,8 @@ import kotlinx.coroutines.isActive
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+
+private enum class SeekSide { LEFT, RIGHT }
 
 @UnstableApi
 @SuppressLint("SourceLockedOrientationActivity", "ImplicitSamInstance")
@@ -209,6 +224,12 @@ fun MeverVideoPlayer(
     var didRecoverOnce by remember { mutableStateOf(false) }
     var lastRect by remember { mutableStateOf<Rect?>(null) }
     var pendingRect by remember { mutableStateOf<Rect?>(null) }
+
+    // Double Tap Seek State
+    var seekFeedbackSide by remember { mutableStateOf<SeekSide?>(null) }
+    var seekFeedbackSeconds by remember { mutableIntStateOf(0) }
+    var seekFeedbackTrigger by remember { mutableIntStateOf(0) }
+
     val lifecycleOwner by rememberUpdatedState(LocalLifecycleOwner.current)
     val shouldEnterPipMode by rememberUpdatedState(isVideoPlaying)
     val isPipEnabledState by rememberUpdatedState(isPipEnabled)
@@ -243,6 +264,14 @@ fun MeverVideoPlayer(
         if (showController && showDropDownMenu.not() && isVideoBuffering.not()) {
             delay(2.seconds)
             showController = false
+        }
+    }
+
+    LaunchedEffect(seekFeedbackTrigger) {
+        if (seekFeedbackTrigger > 0) {
+            delay(600.milliseconds)
+            seekFeedbackSide = null
+            seekFeedbackSeconds = 0
         }
     }
 
@@ -382,12 +411,15 @@ fun MeverVideoPlayer(
             iconPlayOrPause = if (isVideoPlaying) R.drawable.ic_pause else R.drawable.ic_play,
             isControllerVisible = showController,
             isFullScreen = isFullScreen,
+            seekFeedbackSide = seekFeedbackSide,
+            seekFeedbackSeconds = seekFeedbackSeconds,
+            seekFeedbackTrigger = seekFeedbackTrigger,
             videoTimer = videoTimer,
             totalDuration = totalDuration.coerceAtLeast(0L),
             bufferProgress = bufferedPosition.toFloat(),
             onClickAny = { showController = showController.not() },
             onClickRewind = {
-                player.seekTo(player.currentPosition.minus(5000))
+                player.seekTo((player.currentPosition - 5000).coerceAtLeast(0))
                 showController = true
             },
             onClickPlayOrPause = {
@@ -402,10 +434,25 @@ fun MeverVideoPlayer(
                 }
             },
             onClickForward = {
-                player.seekTo(player.currentPosition.plus(5000))
+                player.seekTo((player.currentPosition + 5000).coerceAtMost(totalDuration.coerceAtLeast(0)))
                 showController = true
             },
             onClickFullScreen = { if (isFullScreen) exitFullScreen() else enterFullScreen() },
+            onDoubleTapSeek = { isLeft ->
+                if (isLeft) {
+                    val newPos = (player.currentPosition - 5000).coerceAtLeast(0)
+                    player.seekTo(newPos)
+                    seekFeedbackSeconds = if (seekFeedbackSide == SeekSide.LEFT) seekFeedbackSeconds + 5 else 5
+                    seekFeedbackSide = SeekSide.LEFT
+                } else {
+                    val newPos = (player.currentPosition + 5000).coerceAtMost(totalDuration.coerceAtLeast(0))
+                    player.seekTo(newPos)
+                    seekFeedbackSeconds = if (seekFeedbackSide == SeekSide.RIGHT) seekFeedbackSeconds + 5 else 5
+                    seekFeedbackSide = SeekSide.RIGHT
+                }
+                seekFeedbackTrigger++
+                showController = false
+            },
             onClickActionMenu = { showDropDownMenu = showDropDownMenu.not() },
             onClickBack = if (isFullScreen) exitFullScreen else onClickBack,
             onChangeSeekbar = { position ->
@@ -416,8 +463,8 @@ fun MeverVideoPlayer(
         )
         MeverPopupDropDownMenu(
             modifier = Modifier
-                .padding(PaddingValues(top = Dp64, end = Dp24))
-                .statusBarsPadding(),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                .padding(PaddingValues(top = Dp64, end = Dp24)),
             listDropDown = actionMenus,
             label = { it.getText(context) },
             showDropDownMenu = showDropDownMenu,
@@ -466,6 +513,9 @@ private fun VideoPlayer(
     iconPlayOrPause: Int,
     isControllerVisible: Boolean,
     isFullScreen: Boolean,
+    seekFeedbackSide: SeekSide?,
+    seekFeedbackSeconds: Int,
+    seekFeedbackTrigger: Int,
     videoTimer: Long,
     totalDuration: Long,
     bufferProgress: Float,
@@ -475,17 +525,13 @@ private fun VideoPlayer(
     onClickPlayOrPause: () -> Unit,
     onClickForward: () -> Unit,
     onClickFullScreen: () -> Unit,
+    onDoubleTapSeek: (Boolean) -> Unit,
     onClickActionMenu: (String) -> Unit,
     onClickBack: () -> Unit,
     onChangeSeekbar: (Float) -> Unit,
     onViewAttached: (Boolean) -> Unit
 ) = Box(
-    modifier = modifier
-        .background(MeverBlack)
-        .clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null
-        ) { onClickAny() }
+    modifier = modifier.background(MeverBlack)
 ) {
     AndroidView(
         modifier = Modifier.align(Center),
@@ -499,6 +545,38 @@ private fun VideoPlayer(
         },
         update = { view -> if (view.player !== player) view.player = player }
     )
+
+    // Gesture Layer over AndroidView
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { onClickAny() },
+                    onDoubleTap = { offset ->
+                        val isLeft = offset.x < (size.width / 2f)
+                        onDoubleTapSeek(isLeft)
+                    }
+                )
+            }
+    )
+
+    // Double Tap Seek Feedback Overlay
+    AnimatedVisibility(
+        visible = seekFeedbackSide != null,
+        enter = fadeIn(),
+        exit = fadeOut()
+    ) {
+        seekFeedbackSide?.let { side ->
+            SeekFeedbackOverlay(
+                side = side,
+                seconds = seekFeedbackSeconds,
+                trigger = seekFeedbackTrigger
+            )
+        }
+    }
+
+    // Main Player Controls Overlay
     AnimatedVisibility(
         visible = isControllerVisible,
         enter = fadeIn(),
@@ -510,7 +588,10 @@ private fun VideoPlayer(
                 .background(MeverBlack.copy(alpha = 0.7f))
         ) {
             MeverTopBar(
-                modifier = Modifier.padding(horizontal = Dp24),
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                    .padding(horizontal = Dp24),
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 topBarArgs = TopBarArgs(
                     actionMenus = if (isPreview) emptyList() else listOf(
                         ActionMenu(
@@ -538,8 +619,8 @@ private fun VideoPlayer(
             )
             VideoBottomControlSection(
                 modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .padding(horizontal = Dp24)
-                    .navigationBarsPadding()
                     .align(BottomCenter),
                 videoTimer = videoTimer,
                 totalDuration = totalDuration,
@@ -548,6 +629,96 @@ private fun VideoPlayer(
                 bufferProgress = bufferProgress,
                 onChangeSeekbar = onChangeSeekbar,
                 onClickFullScreen = onClickFullScreen
+            )
+        }
+    }
+}
+
+@Composable
+private fun SeekFeedbackOverlay(
+    side: SeekSide,
+    seconds: Int,
+    trigger: Int,
+    modifier: Modifier = Modifier
+) {
+    val isLeft = side == SeekSide.LEFT
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = if (isLeft) Alignment.CenterStart else Alignment.CenterEnd
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = Dp48),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = spacedBy(Dp8)
+        ) {
+            SeekIconWave(
+                isLeft = isLeft,
+                trigger = trigger
+            )
+            Text(
+                text = "${if (isLeft) "-" else "+"}${seconds}s",
+                style = typography.h4.copy(fontWeight = Medium),
+                color = MeverWhite
+            )
+        }
+    }
+}
+
+@Composable
+private fun SeekIconWave(
+    isLeft: Boolean,
+    trigger: Int,
+    modifier: Modifier = Modifier
+) {
+    var activeIndex by remember { mutableIntStateOf(-1) }
+
+    LaunchedEffect(trigger) {
+        if (trigger > 0) {
+            val indices = if (isLeft) listOf(2, 1, 0) else listOf(0, 1, 2)
+            for (idx in indices) {
+                activeIndex = idx
+                delay(70.milliseconds)
+            }
+            delay(100.milliseconds)
+            activeIndex = -1
+        }
+    }
+
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = CenterVertically
+    ) {
+        for (i in 0..2) {
+            val isActive = activeIndex == i
+            val scale by animateFloatAsState(
+                targetValue = if (isActive) 1.35f else 0.85f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow
+                ),
+                label = "arrowScale"
+            )
+            val alpha by animateFloatAsState(
+                targetValue = if (isActive) 1f else 0.35f,
+                animationSpec = spring(
+                    dampingRatio = DampingRatioNoBouncy
+                ),
+                label = "arrowAlpha"
+            )
+
+            Image(
+                painter = painterResource(if (isLeft) R.drawable.ic_rewind else R.drawable.ic_forward),
+                colorFilter = tint(MeverWhite),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(Dp28)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        this.alpha = alpha
+                    }
             )
         }
     }
