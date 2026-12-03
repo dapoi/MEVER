@@ -139,7 +139,7 @@
     <string name="faq">FAQ</string>
     <string name="quick_tools">Quick Tools</string>
     <string name="all_tools">All Tools ></string>
-    <string name="wa_status">WhatsApp Status</string>
+    <string name="wa_status">WA Status</string>
     <string name="wa_status_desc">View the status before it disappears.</string>
     <string name="remove_bg">Clear Background</string>
     <string name="remove_bg_desc">Make the image transparent.</string>

@@ -101,6 +101,7 @@ fun MeverFeatureCard(
                 text = title,
                 style = titleStyle,
                 maxLines = 1,
+                overflow = Ellipsis,
                 color = colors.blackWhite
             )
             Spacer(modifier = Modifier.size(Dp4))

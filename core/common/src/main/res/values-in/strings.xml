@@ -138,9 +138,9 @@
     <string name="faq">Pertanyaan Umum</string>
     <string name="quick_tools">Alat Cepat</string>
     <string name="all_tools">Semua Alat ></string>
-    <string name="wa_status">Status WhatsApp</string>
+    <string name="wa_status">Status WA</string>
     <string name="wa_status_desc">Lihat status sebelum dihapus.</string>
-    <string name="remove_bg">Hapus Belakang</string>
+    <string name="remove_bg">Hapus Latar</string>
     <string name="remove_bg_desc">Buat gambar jadi transparan.</string>
     <string name="change_bg">Ganti Latar</string>
     <string name="choose_color">Pilih Warna</string>
