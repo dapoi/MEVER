@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,7 +59,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -114,6 +114,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import java.lang.System.currentTimeMillis
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(FlowPreview::class)
@@ -205,7 +206,7 @@ internal fun ArtImageScreen(
 
         LaunchedEffect(query) {
             snapshotFlow { query }
-                .debounce(1.seconds)
+                .debounce(500.milliseconds)
                 .map { it.trim() }
                 .distinctUntilChanged()
                 .collectLatest { search ->
@@ -335,11 +336,19 @@ internal fun ArtImageScreen(
                             .padding(horizontal = Dp24)
                             .background(colors.whiteDark),
                         context = context,
-                        value = TextFieldValue(query),
-                        leadingIcon = R.drawable.ic_search,
+                        value = query,
                         hint = R.string.keyword_hint,
-                        onValueChange = { query = it.text },
-                        onClickLeadingIcon = {}
+                        leadingContent = {
+                            Icon(
+                                modifier = Modifier
+                                    .padding(horizontal = Dp16, vertical = Dp12)
+                                    .size(Dp24),
+                                painter = painterResource(R.drawable.ic_search),
+                                contentDescription = "Search icon",
+                                tint = colors.blackWhite
+                            )
+                        },
+                        onValueChange = { query = it }
                     )
                     Spacer(modifier = Modifier.height(Dp24))
                 }

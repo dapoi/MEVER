@@ -16,11 +16,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +35,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -69,6 +76,21 @@ fun MeverAutoSizableTextField(
 ) = BoxWithConstraints(modifier = modifier) {
     val interactionSource = remember { MutableInteractionSource() }
     val focusManager = LocalFocusManager.current
+    val state = rememberTextFieldState(value)
+
+    LaunchedEffect(value) {
+        if (state.text.toString() != value) {
+            state.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
+
+    LaunchedEffect(state.text) {
+        val newText = state.text.toString()
+        if (newText != value) {
+            onValueChange(newText)
+        }
+    }
+
     var nFontSize = fontSize
     val calculateParagraph = @Composable {
         Paragraph(
@@ -79,6 +101,7 @@ fun MeverAutoSizableTextField(
             ),
             density = LocalDensity.current,
             fontFamilyResolver = LocalFontFamilyResolver.current,
+            defaultLocaleList = LocalLocaleList.current,
             maxLines = maxLines
         )
     }
@@ -101,6 +124,7 @@ fun MeverAutoSizableTextField(
         verticalArrangement = SpaceBetween
     ) {
         BasicTextField(
+            state = state,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(Dp8)
@@ -112,12 +136,11 @@ fun MeverAutoSizableTextField(
             ),
             interactionSource = interactionSource,
             keyboardOptions = KeyboardOptions(keyboardType = Uri, imeAction = Done),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            value = value,
+            onKeyboardAction = { focusManager.clearFocus() },
             readOnly = isReadOnly,
-            maxLines = maxLines,
-            onValueChange = { if (it.length <= 1000) onValueChange(it) },
-            decorationBox = { innerTextField ->
+            lineLimits = if (maxLines == 1) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = maxLines),
+            inputTransformation = InputTransformation.maxLengthTrim(1000),
+            decorator = TextFieldDecorator { innerTextField ->
                 if (value.isEmpty()) Text(
                     text = stringResource(R.string.type_anything),
                     style = typography.body1.copy(color = colors.grayLightGray)

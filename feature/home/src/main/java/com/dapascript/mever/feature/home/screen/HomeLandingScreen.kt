@@ -38,11 +38,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import com.dapascript.mever.core.common.ui.component.MeverTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,6 +62,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.BottomCenter
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.CenterVertically
@@ -69,7 +75,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -785,13 +790,12 @@ private fun HomeLandingContent(
                         urlProvider = { urlSocialMediaState },
                         onShowAds = { url ->
                             interstitialController.showAd()
-                            urlSocialMediaState = TextFieldValue(url)
+                            urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
                         },
-                        onChangeUrl = { urlSocialMediaState = it },
                         onClickSeeSupportedPlatform = { showPlatformSupportDialog = true },
                         onClickDownload = { url ->
                             checkStoragePermissions = getStoragePermission()
-                            urlSocialMediaState = TextFieldValue(url)
+                            urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
                         }
                     )
                 }
@@ -851,13 +855,12 @@ private fun HomeLandingContent(
                                 urlProvider = { urlSocialMediaState },
                                 onShowAds = { url ->
                                     interstitialController.showAd()
-                                    urlSocialMediaState = TextFieldValue(url)
+                                    urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
                                 },
-                                onChangeUrl = { urlSocialMediaState = it },
                                 onClickSeeSupportedPlatform = { showPlatformSupportDialog = true },
                                 onClickDownload = { url ->
                                     checkStoragePermissions = getStoragePermission()
-                                    urlSocialMediaState = TextFieldValue(url)
+                                    urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
                                 }
                             )
                         }
@@ -959,14 +962,14 @@ private fun DownloaderSection(
     getButtonClickCount: Int,
     adsThreshold: Int,
     modifier: Modifier = Modifier,
-    urlProvider: () -> TextFieldValue,
+    urlProvider: () -> TextFieldState,
     onIncrementClickCount: () -> Unit,
     onShowAds: (String) -> Unit,
-    onChangeUrl: (TextFieldValue) -> Unit,
     onClickSeeSupportedPlatform: () -> Unit,
     onClickDownload: (String) -> Unit
 ) {
-    val focusManager = LocalFocusManager.current
+    val urlState = urlProvider()
+    val urlText = urlState.text.toString()
 
     Card(
         modifier = modifier,
@@ -980,85 +983,51 @@ private fun DownloaderSection(
                 .padding(vertical = Dp16, horizontal = Dp12),
             verticalArrangement = ArrangementCenter
         ) {
-            Row(
+            MeverTextField(
+                context = context,
+                state = urlState,
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = CenterVertically,
-                horizontalArrangement = spacedBy(Dp12)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(Dp40)
-                        .clip(CircleShape)
-                        .background(colors.lightSoftPurpleDark),
-                    contentAlignment = Center
-                ) {
-                    Icon(
-                        modifier = Modifier.clickable {
-                            pasteFromClipboard(context)?.let { onChangeUrl(TextFieldValue(it)) }
-                        },
-                        painter = painterResource(id = R.drawable.ic_link),
-                        tint = colors.alwaysPurple,
-                        contentDescription = null
-                    )
-                }
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = CenterVertically
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (urlProvider().text.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.paste_url),
-                                style = typography.body2,
-                                color = colors.alwaysGray
-                            )
-                        }
-                        BasicTextField(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clearFocusOnKeyboardDismiss(focusManager),
-                            value = urlProvider(),
-                            singleLine = true,
-                            cursorBrush = SolidColor(colors.alwaysGray),
-                            textStyle = typography.body2.copy(color = colors.blackWhite),
-                            onValueChange = onChangeUrl
+                showBackgroundAndShadow = false,
+                leadingContent = {
+                    Box(
+                        modifier = Modifier
+                            .size(Dp40)
+                            .clip(CircleShape)
+                            .background(colors.lightSoftPurpleDark),
+                        contentAlignment = Center
+                    ) {
+                        Icon(
+                            modifier = Modifier.clickable {
+                                pasteFromClipboard(context)?.let { urlState.setTextAndPlaceCursorAtEnd(it) }
+                            },
+                            painter = painterResource(id = R.drawable.ic_link),
+                            tint = colors.alwaysPurple,
+                            contentDescription = null
                         )
                     }
-                    Spacer(modifier = Modifier.size(Dp4))
-                    if (urlProvider().text.isNotEmpty()) {
-                        IconButton(
-                            modifier = Modifier.size(Dp24),
-                            onClick = { onChangeUrl(TextFieldValue("")) }
-                        ) {
-                            Icon(
-                                modifier = Modifier.size(Dp20),
-                                painter = painterResource(R.drawable.ic_clear),
-                                tint = colors.alwaysGray,
-                                contentDescription = "Clear"
-                            )
-                        }
+                },
+                trailingContent = {
+                    MeverButton(
+                        modifier = Modifier.size(Dp40),
+                        title = "",
+                        buttonType = Filled(
+                            backgroundColor = colors.alwaysPurple,
+                            contentColor = colors.alwaysWhiteBlack
+                        ),
+                        shape = CircleShape,
+                        isEnabled = getPlatformType(urlText.trim()) != ALL && isLoading.not(),
+                        isLoading = isLoading
+                    ) {
+                        onClickWithAds(
+                            buttonClickCount = getButtonClickCount,
+                            adsThreshold = adsThreshold,
+                            onIncrementClickCount = { onIncrementClickCount() },
+                            onShowAds = { onShowAds(urlText.trim()) },
+                            onClickAction = { if (isLoading.not()) onClickDownload(urlText.trim()) }
+                        )
                     }
                 }
-                MeverButton(
-                    modifier = Modifier.size(Dp40),
-                    title = "",
-                    buttonType = Filled(
-                        backgroundColor = colors.alwaysPurple,
-                        contentColor = colors.alwaysWhiteBlack
-                    ),
-                    shape = CircleShape,
-                    isEnabled = getPlatformType(urlProvider().text.trim()) != ALL && isLoading.not(),
-                    isLoading = isLoading
-                ) {
-                    onClickWithAds(
-                        buttonClickCount = getButtonClickCount,
-                        adsThreshold = adsThreshold,
-                        onIncrementClickCount = { onIncrementClickCount() },
-                        onShowAds = { onShowAds(urlProvider().text.trim()) },
-                        onClickAction = { if (isLoading.not()) onClickDownload(urlProvider().text.trim()) }
-                    )
-                }
-            }
+            )
             if (showSupportedPlatform) {
                 HorizontalDivider(
                     modifier = Modifier
@@ -1315,7 +1284,7 @@ private fun HandleDeeplinkEvent(
     LaunchedEffect(deeplinkEvent) {
         when (val event = deeplinkEvent) {
             is SharedUrl -> {
-                urlSocialMediaState = TextFieldValue(event.url)
+                urlSocialMediaState.setTextAndPlaceCursorAtEnd(event.url)
                 onClickWithAds(
                     buttonClickCount = getButtonClickCount,
                     adsThreshold = adsThreshold,
@@ -1326,7 +1295,7 @@ private fun HandleDeeplinkEvent(
             }
 
             is DownloadResult -> {
-                urlSocialMediaState = TextFieldValue(event.url)
+                urlSocialMediaState.setTextAndPlaceCursorAtEnd(event.url)
                 contents = event.contents
                 errorMessage = event.errorMessage
             }
@@ -1401,7 +1370,7 @@ private fun getFeatureCards(
 }
 
 private fun checkStateBeforeDownload(
-    urlSocialMediaState: TextFieldValue,
+    urlSocialMediaState: TextFieldState,
     storageInfo: StorageInfo?,
     onActionStorageFull: () -> Unit,
     onActionIsContentPlaylist: () -> Unit,
@@ -1410,7 +1379,7 @@ private fun checkStateBeforeDownload(
 ) = when {
     isStorageFull(storageInfo) -> onActionStorageFull()
     urlSocialMediaState.text.contains("playlist") -> onActionIsContentPlaylist()
-    getPlatformType(urlSocialMediaState.text) == YOUTUBE -> onActionIsContentYT()
+    getPlatformType(urlSocialMediaState.text.toString()) == YOUTUBE -> onActionIsContentYT()
     else -> onActionDownload()
 }
 

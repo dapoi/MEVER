@@ -3,6 +3,7 @@ package com.dapascript.mever.core.common.util
 import android.R.anim.fade_in
 import android.R.anim.fade_out
 import android.app.Activity
+import android.app.Activity.OVERRIDE_TRANSITION_OPEN
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.ContentValues
@@ -15,6 +16,7 @@ import android.content.Intent.EXTRA_SUBJECT
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+import android.content.pm.PackageManager
 import android.content.pm.PackageManager.NameNotFoundException
 import android.graphics.Bitmap
 import android.graphics.Bitmap.CompressFormat.JPEG
@@ -29,6 +31,8 @@ import android.net.Uri
 import android.net.Uri.fromParts
 import android.os.Build.VERSION.SDK_INT
 import android.os.Build.VERSION_CODES.Q
+import android.os.Build.VERSION_CODES.TIRAMISU
+import android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 import android.os.Environment.DIRECTORY_DOWNLOADS
 import android.os.Environment.DIRECTORY_PICTURES
 import android.os.Environment.getExternalStoragePublicDirectory
@@ -468,18 +472,32 @@ fun hideSystemBar(activity: Activity, value: Boolean) = with(activity) {
     }
 }
 
-fun getAppVersion(context: Context): String {
-    return try {
-        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-        "v${packageInfo.versionName}"
-    } catch (e: Exception) {
-        e.printStackTrace()
-        "v1.0.0"
+fun getAppVersion(context: Context) = try {
+    val packageInfo = if (SDK_INT >= TIRAMISU) {
+        context.packageManager.getPackageInfo(
+            context.packageName,
+            PackageManager.PackageInfoFlags.of(0)
+        )
+    } else {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, 0)
     }
+    "v${packageInfo.versionName}"
+} catch (e: Exception) {
+    e.printStackTrace()
+    "v1.0.0"
 }
 
 fun isAppInstalled(context: Context, packageName: String) = try {
-    context.packageManager.getPackageInfo(packageName, 0)
+    if (SDK_INT >= TIRAMISU) {
+        context.packageManager.getPackageInfo(
+            packageName,
+            PackageManager.PackageInfoFlags.of(0)
+        )
+    } else {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(packageName, 0)
+    }
     true
 } catch (_: NameNotFoundException) {
     false
@@ -564,8 +582,12 @@ fun recreateActivity(context: Context, activity: Activity) {
     }
     context.startActivity(intent)
     activity.finish()
-    @Suppress("DEPRECATION")
-    activity.overridePendingTransition(fade_in, fade_out)
+    if (SDK_INT >= UPSIDE_DOWN_CAKE) {
+        activity.overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, fade_in, fade_out)
+    } else {
+        @Suppress("DEPRECATION")
+        activity.overridePendingTransition(fade_in, fade_out)
+    }
 }
 
 fun highlightText(

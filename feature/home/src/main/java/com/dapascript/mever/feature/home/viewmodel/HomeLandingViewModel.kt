@@ -1,9 +1,9 @@
 package com.dapascript.mever.feature.home.viewmodel
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.viewModelScope
 import com.dapascript.mever.core.common.base.BaseViewModel
 import com.dapascript.mever.core.common.util.PlatformType.YOUTUBE_MUSIC
@@ -49,7 +49,7 @@ internal class HomeLandingViewModel @Inject constructor(
 
     val isProActive = subscriptionRepository.isProActive
 
-    var urlSocialMediaState by mutableStateOf(TextFieldValue(""))
+    val urlSocialMediaState = TextFieldState()
     var selectedQuality by mutableStateOf("")
     var shouldShowDonationOfferDialog by mutableStateOf(false)
     var contents by mutableStateOf<List<ContentEntity>>(emptyList())
@@ -135,7 +135,7 @@ internal class HomeLandingViewModel @Inject constructor(
 
     fun getApiDownloader() = collectApiAsUiState(
         response = repository.getDownloader(
-            url = urlSocialMediaState.text,
+            url = urlSocialMediaState.text.toString(),
             quality = selectedQuality
         ),
         onLoading = { _downloaderResponseState.value = StateLoading },
@@ -159,7 +159,7 @@ internal class HomeLandingViewModel @Inject constructor(
         val platformTag = if (currentQuality.contains("kbps")) {
             YOUTUBE_MUSIC.platformName
         } else {
-            getPlatformType(urlSocialMediaState.text).platformName
+            getPlatformType(urlSocialMediaState.text.toString()).platformName
         }
 
         repository.download(

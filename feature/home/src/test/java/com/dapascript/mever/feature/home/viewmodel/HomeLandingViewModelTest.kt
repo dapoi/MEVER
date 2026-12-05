@@ -196,7 +196,7 @@ class HomeLandingViewModelTest {
 
     @Test
     fun `urlSocialMediaState default value is empty`() {
-        assertEquals("", viewModel.urlSocialMediaState.text)
+        assertEquals("", viewModel.urlSocialMediaState.text.toString())
     }
 
     @Test

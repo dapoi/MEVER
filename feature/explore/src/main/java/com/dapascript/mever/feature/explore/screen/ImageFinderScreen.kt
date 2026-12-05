@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +50,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.dapascript.mever.core.common.R
@@ -61,6 +61,7 @@ import com.dapascript.mever.core.common.ui.component.MeverImage
 import com.dapascript.mever.core.common.ui.component.MeverTextField
 import com.dapascript.mever.core.common.ui.component.meverShimmer
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp150
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp160
@@ -246,11 +247,19 @@ internal fun ImageFinderScreen(
                             .padding(horizontal = Dp24)
                             .background(colors.whiteDark),
                         context = context,
-                        value = TextFieldValue(query),
-                        leadingIcon = R.drawable.ic_search,
+                        value = query,
                         hint = R.string.keyword_hint,
-                        onValueChange = { query = it.text },
-                        onClickLeadingIcon = {}
+                        leadingContent = {
+                            Icon(
+                                modifier = Modifier
+                                    .padding(horizontal = Dp16, vertical = Dp12)
+                                    .size(Dp24),
+                                painter = painterResource(R.drawable.ic_search),
+                                contentDescription = "Search icon",
+                                tint = colors.blackWhite
+                            )
+                        },
+                        onValueChange = { query = it }
                     )
                     Spacer(modifier = Modifier.height(Dp24))
                 }
