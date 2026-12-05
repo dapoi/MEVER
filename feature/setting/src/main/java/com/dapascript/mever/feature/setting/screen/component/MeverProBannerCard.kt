@@ -85,7 +85,7 @@ fun MeverProBannerCard(
                 Text(
                     text = stringResource(
                         if (isProActive) R.string.pro_membership_active
-                        else R.string.unlock_all_premium_features
+                        else R.string.ultimage_experience
                     ),
                     style = typography.label2,
                     color = colors.blackWhite.copy(alpha = 0.65f)

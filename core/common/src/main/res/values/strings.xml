@@ -215,12 +215,12 @@
     <string name="quick_download_processing_title">Processing Link…</string>
     <string name="quick_download_processing_multiple_title">Processing %1$d Links…</string>
     <string name="mever_pro">MEVER PRO</string>
-    <string name="unlock_all_premium_features">Unlock premium features</string>
+    <string name="ultimage_experience">Ultimate Experience</string>
     <string name="pro_membership_active">PRO Membership Active</string>
     <string name="upgrade">Upgrade</string>
     <string name="active">Active</string>
-    <string name="paywall_title">Unlock Full Power with\nMEVER PRO</string>
-    <string name="paywall_desc">Enjoy unlimited access to all premium features with zero hidden charges</string>
+    <string name="paywall_title">Enjoy the Ultimate Experience</string>
+    <string name="paywall_desc">Unlock unlimited access to all premium features with no hidden costs</string>
     <string name="feature_doodle_theme">Exclusive Doodle Theme &amp; Icon</string>
     <string name="feature_no_ads">Ad-Free Experience</string>
     <string name="pro">PRO</string>

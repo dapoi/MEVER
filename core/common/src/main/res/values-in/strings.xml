@@ -214,12 +214,12 @@
     <string name="quick_download_processing_title">Memproses Tautan…</string>
     <string name="quick_download_processing_multiple_title">Memproses %1$d Tautan…</string>
     <string name="mever_pro">MEVER PRO</string>
-    <string name="unlock_all_premium_features">Buka fitur premium</string>
+    <string name="ultimage_experience">Pengalaman Terbaik</string>
     <string name="pro_membership_active">Keanggotaan PRO Aktif</string>
     <string name="upgrade">Berlangganan</string>
     <string name="active">Aktif</string>
-    <string name="paywall_title">Buka Akses Penuh dengan\nMEVER PRO</string>
-    <string name="paywall_desc">Nikmati akses tanpa batas ke semua fitur premium tanpa biaya tersembunyi</string>
+    <string name="paywall_title">Nikmati Pengalaman Terbaik</string>
+    <string name="paywall_desc">Buka akses tak terbatas ke semua fitur premium tanpa biaya tersembunyi</string>
     <string name="feature_doodle_theme">Tema &amp; Ikon Eksklusif Doodle</string>
     <string name="feature_no_ads">Pengalaman Bebas Iklan</string>
     <string name="pro">PRO</string>
