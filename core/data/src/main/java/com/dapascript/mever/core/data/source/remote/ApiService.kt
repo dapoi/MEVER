@@ -116,18 +116,11 @@ internal interface ApiService {
         @Query("type") type: String = "image"
     ): ImageSearchResponse
 
-    @GET("https://api.artic.edu/api/v1/artworks")
-    suspend fun getArtworks(
-        @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20,
-        @Query("fields") fields: String = "id,title,artist_display,date_display,medium_display,image_id,description,place_of_origin"
-    ): ArtResponse
-
     @GET("https://api.artic.edu/api/v1/artworks/search")
-    suspend fun searchArtworks(
+    suspend fun getArtworks(
         @Query("q") query: String,
         @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20,
+        @Query("limit") limit: Int = 50,
         @Query("fields") fields: String = "id,title,artist_display,date_display,medium_display,image_id,description,place_of_origin"
     ): ArtResponse
 

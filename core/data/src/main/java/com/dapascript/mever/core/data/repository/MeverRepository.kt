@@ -23,7 +23,7 @@ interface MeverRepository {
     fun getArtworks(
         query: String = "",
         page: Int = 1,
-        limit: Int = 20
+        limit: Int = 50
     ): Flow<ApiState<List<ArtEntity>>>
     fun getImageAiGenerator(
         prompt: String,

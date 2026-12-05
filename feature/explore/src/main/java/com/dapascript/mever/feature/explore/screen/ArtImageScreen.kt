@@ -114,7 +114,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import java.lang.System.currentTimeMillis
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(FlowPreview::class)
@@ -206,7 +205,7 @@ internal fun ArtImageScreen(
 
         LaunchedEffect(query) {
             snapshotFlow { query }
-                .debounce(500.milliseconds)
+                .debounce(1.seconds)
                 .map { it.trim() }
                 .distinctUntilChanged()
                 .collectLatest { search ->

@@ -96,11 +96,8 @@ internal class MeverRepositoryImpl @Inject constructor(
         page: Int,
         limit: Int
     ) = safeApiCall {
-        if (query.isBlank()) {
-            apiService.getArtworks(page = page, limit = limit).mapToEntity()
-        } else {
-            apiService.searchArtworks(query = query, page = page, limit = limit).mapToEntity()
-        }
+        val searchQuery = query.ifBlank { "painting" }
+        apiService.getArtworks(query = searchQuery, page = page, limit = limit).mapToEntity()
     }
 
     override fun getImageAiGenerator(
