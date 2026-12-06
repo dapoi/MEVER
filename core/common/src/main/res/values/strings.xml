@@ -198,7 +198,7 @@
     <string name="quick_download_processing">Opening copied link in MEVER…</string>
     <string name="quick_download_no_url">No valid URL found in clipboard</string>
     <string name="quick_download_notif_title">Quick Download</string>
-    <string name="quick_download_setting_desc">Download media directly from notif</string>
+    <string name="quick_download_setting_desc">Download media directly from the notification</string>
     <string name="quick_download_notif_desc">Paste a media link below to start downloading</string>
     <string name="quick_download_action_label">Paste &amp; Download</string>
     <string name="quick_download_turn_off">Turn Off</string>
@@ -261,4 +261,7 @@
     <string name="pro_expired_title">Subscription Expired</string>
     <string name="pro_expired_desc">Your Pro membership has ended. Your app launcher icon has been reset to default.</string>
     <string name="user_id_copied">User ID copied to clipboard</string>
+    <string name="restart_required">Restart Required</string>
+    <string name="media_hidden">Media will be hidden from your device. Please restart the app to apply changes.</string>
+    <string name="media_visible">Media will be visible in your device. Please restart the app to apply changes.</string>
 </resources>

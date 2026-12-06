@@ -89,6 +89,7 @@ import com.dapascript.mever.core.common.util.fadingEdge
 import com.dapascript.mever.core.common.util.getNotificationPermission
 import com.dapascript.mever.core.common.util.navigateToGmail
 import com.dapascript.mever.core.common.util.navigateToNotificationSettings
+import com.dapascript.mever.core.common.util.recreateActivity
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
 import com.dapascript.mever.core.navigation.helper.Navigator
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute
@@ -124,7 +125,7 @@ internal fun SettingLandingScreen(
     }
     val isPipEnabled = isPipEnabled.collectAsStateValue()
     val isQuickNotifEnabled = isQuickNotifEnabled.collectAsStateValue()
-    val isHideMediaEnabled = isHideMediaEnabled.collectAsStateValue()
+    val isMediaVisible = isMediaVisible.collectAsStateValue()
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val currentLanguageCode = remember(configuration, context) { getLanguageCode(context) }
@@ -133,6 +134,7 @@ internal fun SettingLandingScreen(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     var showPaypalDialog by remember { mutableStateOf(false) }
+    var showRestartRequiredDialog by remember { mutableStateOf(false) }
     val isCollapsed by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40
@@ -214,6 +216,22 @@ internal fun SettingLandingScreen(
             onClickSecondaryAction = { showPaypalDialog = false }
         )
 
+        MeverDialog(
+            showDialog = showRestartRequiredDialog,
+            image = null,
+            title = stringResource(R.string.restart_required),
+            description = stringResource(
+                if (isMediaVisible.not()) R.string.media_visible else R.string.media_hidden
+            ),
+            primaryActionLabel = stringResource(R.string.apply),
+            onClickPrimaryAction = {
+                showRestartRequiredDialog = false
+                turnOffMediaVisibility(isMediaVisible.not())
+                recreateActivity(context, activity)
+            },
+            onClickSecondaryAction = { showRestartRequiredDialog = false }
+        )
+
         HandleBottomSheetQris(showBottomSheetQris == true) { showBottomSheetQris = it }
 
         LaunchedEffect(Unit) {
@@ -233,7 +251,7 @@ internal fun SettingLandingScreen(
                 listState = listState,
                 isPipEnabled = isPipEnabled,
                 isQuickNotifEnabled = isQuickNotifEnabled,
-                isHideMediaEnabled = isHideMediaEnabled,
+                isMediaVisible = isMediaVisible,
                 getLanguageCode = currentLanguageCode,
                 themeType = themeType,
                 themePalette = activePalette,
@@ -259,15 +277,9 @@ internal fun SettingLandingScreen(
                 onClickCleanCache = {
                     scope.launch { cleanCache(context, activity) }
                 },
+                onClickQuickNotif = { navigator.navigate(SettingQuickDownloadRoute) },
                 onClickPip = { savePipState(isPipEnabled.not()) },
-                onClickQuickNotif = {
-                    if (isProActive) {
-                        navigator.navigate(SettingQuickDownloadRoute)
-                    } else {
-                        navigator.navigate(SettingPaywallRoute)
-                    }
-                },
-                onClickHideMedia = { saveHideMediaState(isHideMediaEnabled.not()) },
+                onClickMediaVisibility = { showRestartRequiredDialog = true },
                 onClickPaypal = { showPaypalDialog = true },
                 onClickQris = { showBottomSheetQris = true },
                 onClickFaq = { navigator.navigate(SettingFaqRoute) },
@@ -288,7 +300,7 @@ private fun SettingLandingContent(
     listState: LazyListState,
     isPipEnabled: Boolean,
     isQuickNotifEnabled: Boolean,
-    isHideMediaEnabled: Boolean,
+    isMediaVisible: Boolean,
     getLanguageCode: String,
     themeType: ThemeType,
     themePalette: ThemePalette,
@@ -300,9 +312,9 @@ private fun SettingLandingContent(
     onClickNotificationPermission: () -> Unit,
     onClickChangeTheme: (ThemeType) -> Unit,
     onClickCleanCache: () -> Unit,
-    onClickPip: () -> Unit,
     onClickQuickNotif: () -> Unit,
-    onClickHideMedia: () -> Unit,
+    onClickPip: () -> Unit,
+    onClickMediaVisibility: () -> Unit,
     onClickPaypal: () -> Unit,
     onClickQris: () -> Unit,
     onClickFaq: () -> Unit,
@@ -414,7 +426,17 @@ private fun SettingLandingContent(
                     val isDoodle = themePalette == Doodle
                     val doodleBg = colors.lightPurpleDarkGray
                     val doodleTint = colors.blackWhite
-                    val menuArgs = remember(menu, trailingTitle, isPipEnabled, isQuickNotifEnabled, isHideMediaEnabled, isProActive, isDoodle, doodleBg, doodleTint) {
+                    val menuArgs = remember(
+                        menu,
+                        trailingTitle,
+                        isPipEnabled,
+                        isQuickNotifEnabled,
+                        isMediaVisible,
+                        isProActive,
+                        isDoodle,
+                        doodleBg,
+                        doodleTint
+                    ) {
                         MenuItemArgs(
                             leadingIcon = menu.icon,
                             leadingIconBackground = if (isDoodle) doodleBg else menu.iconBackgroundColor,
@@ -430,7 +452,10 @@ private fun SettingLandingContent(
                             },
                             trailingType = when (menu.leadingTitle) {
                                 context.getString(R.string.pip) -> Switch(isPipEnabled)
-                                context.getString(R.string.media_visibility) -> Switch(isHideMediaEnabled)
+                                context.getString(R.string.media_visibility) -> Switch(
+                                    isMediaVisible
+                                )
+
                                 else -> Default(trailingTitle = trailingTitle)
                             }
                         )
@@ -450,7 +475,7 @@ private fun SettingLandingContent(
                             onClickChangeTheme = { onClickChangeTheme(it) },
                             onClickPip = { onClickPip() },
                             onClickQuickNotif = { onClickQuickNotif() },
-                            onClickHideMedia = { onClickHideMedia() },
+                            onClickHideMedia = { onClickMediaVisibility() },
                             onClickCleanCache = { onClickCleanCache() },
                             onClickPaypal = { onClickPaypal() },
                             onClickQris = { onClickQris() },
@@ -489,6 +514,7 @@ private fun handleClickMenu(
         getString(R.string.notification) -> onClickNotificationPermission()
         getString(R.string.appearance_and_icons),
         getString(R.string.theme) -> onClickChangeTheme(themeType)
+
         getString(R.string.pip) -> onClickPip()
         getString(R.string.quick_download_notif_title) -> onClickQuickNotif()
         getString(R.string.media_visibility) -> onClickHideMedia()

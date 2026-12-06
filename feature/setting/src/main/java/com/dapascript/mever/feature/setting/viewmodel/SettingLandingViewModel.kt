@@ -15,7 +15,7 @@ import com.dapascript.mever.core.common.util.getAppVersion
 import com.dapascript.mever.core.common.util.storage.StorageUtil.getMeverFolder
 import com.dapascript.mever.core.data.repository.MeverRepository
 import com.dapascript.mever.core.data.repository.SubscriptionRepository
-import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_HIDE_MEDIA
+import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_SHOW_MEDIA
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_PIP
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_QUICK_NOTIF
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_THEME
@@ -85,10 +85,10 @@ internal class SettingLandingViewModel @Inject constructor(
         initialValue = false
     )
 
-    val isHideMediaEnabled = repository.getPreference(KEY_HIDE_MEDIA, false).stateIn(
+    val isMediaVisible = repository.getPreference(KEY_SHOW_MEDIA, true).stateIn(
         scope = viewModelScope,
         started = WhileSubscribed(),
-        initialValue = false
+        initialValue = true
     )
 
     init {
@@ -104,23 +104,23 @@ internal class SettingLandingViewModel @Inject constructor(
         repository.savePreference(KEY_PIP, isPipEnabled)
     }
 
-    fun saveHideMediaState(isHideMediaEnabled: Boolean) = viewModelScope.launch {
-        repository.savePreference(KEY_HIDE_MEDIA, isHideMediaEnabled)
+    fun turnOffMediaVisibility(isMediaVisible: Boolean) = viewModelScope.launch {
+        repository.savePreference(KEY_SHOW_MEDIA, isMediaVisible)
         withContext(IO) {
             val meverFolder = getMeverFolder()
             val noMediaFile = File(meverFolder, ".nomedia")
-            if (isHideMediaEnabled) {
-                if (!noMediaFile.exists()) {
+            if (isMediaVisible) {
+                if (noMediaFile.exists()) {
                     try {
-                        noMediaFile.createNewFile()
+                        noMediaFile.delete()
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
                 }
             } else {
-                if (noMediaFile.exists()) {
+                if (!noMediaFile.exists()) {
                     try {
-                        noMediaFile.delete()
+                        noMediaFile.createNewFile()
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }

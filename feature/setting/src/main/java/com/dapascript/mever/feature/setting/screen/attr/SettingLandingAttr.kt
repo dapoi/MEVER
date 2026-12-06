@@ -61,22 +61,21 @@ internal object SettingLandingAttr {
                 header = R.string.features,
                 menus = listOf(
                     SubMenu(
+                        leadingTitle = getString(R.string.quick_download_notif_title),
+                        icon = R.drawable.ic_quick_download_notif,
+                        iconBackgroundColor = MeverPink
+                    ),
+                    SubMenu(
                         leadingTitle = getString(R.string.pip),
                         leadingDesc = getString(R.string.when_video_is_playing),
                         icon = R.drawable.ic_pip,
                         iconBackgroundColor = MeverLightPurple
                     ),
                     SubMenu(
-                        leadingTitle = getString(R.string.quick_download_notif_title),
-                        leadingDesc = getString(R.string.quick_download_setting_desc),
-                        icon = R.drawable.ic_quick_download_notif,
-                        iconBackgroundColor = MeverPink
-                    ),
-                    SubMenu(
                         leadingTitle = getString(R.string.media_visibility),
                         icon = R.drawable.ic_hide_gallery,
                         iconBackgroundColor = MeverCreamPink
-                    )
+                    ),
                 )
             ),
             if (isProActive.not()) SettingMenus(

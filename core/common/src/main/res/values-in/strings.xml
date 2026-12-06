@@ -197,7 +197,7 @@
     <string name="quick_download_processing">Membuka tautan tersalin di MEVER…</string>
     <string name="quick_download_no_url">Tidak ada URL valid di papan klip</string>
     <string name="quick_download_notif_title">Pintasan Unduh</string>
-    <string name="quick_download_setting_desc">Unduh media dari notifikasi</string>
+    <string name="quick_download_setting_desc">Unduh konten langsung dari notifikasi</string>
     <string name="quick_download_notif_desc">Tempel tautan media di bawah untuk mengunduh</string>
     <string name="quick_download_action_label">Tempel &amp; Unduh</string>
     <string name="quick_download_turn_off">Nonaktifkan</string>
@@ -259,4 +259,7 @@
     <string name="pro_expired_title">Langganan Berakhir</string>
     <string name="pro_expired_desc">Keanggotaan Pro Anda telah berakhir. Ikon aplikasi Anda telah dikembalikan ke standar.</string>
     <string name="user_id_copied">ID Pengguna disalin ke papan klip</string>
+    <string name="restart_required">Perlu Memulai Ulang</string>
+    <string name="media_hidden">Media akan disembunyikan dari perangkat Anda. Silakan mulai ulang aplikasi untuk menerapkan perubahan.</string>
+    <string name="media_visible">Media akan terlihat di perangkat Anda. Silakan mulai ulang aplikasi untuk menerapkan perubahan.</string>
 </resources>

@@ -48,6 +48,7 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp20
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp24
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp40
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp6
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.MeverPink
@@ -154,19 +155,17 @@ internal fun SettingQuickDownloadScreen(
                                 iconSize = Dp40,
                                 iconPadding = Dp8
                             )
-                            Column {
+                            Column(verticalArrangement = spacedBy(Dp6)) {
                                 Row(
                                     verticalAlignment = CenterVertically,
-                                    horizontalArrangement = spacedBy(Dp8)
+                                    horizontalArrangement = spacedBy(Dp12)
                                 ) {
                                     Text(
                                         text = stringResource(R.string.quick_download_notif_title),
                                         style = typography.bodyBold1,
                                         color = colors.blackWhite
                                     )
-                                    if (!isProActive) {
-                                        MeverProBadge()
-                                    }
+                                    if (isProActive.not()) MeverProBadge()
                                 }
                                 Text(
                                     text = stringResource(R.string.quick_download_setting_desc),
@@ -206,86 +205,84 @@ internal fun SettingQuickDownloadScreen(
                     )
                 }
             }
-            if (isProActive) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(Dp20))
-                        .background(colors.whiteDarkGray)
-                        .border(
-                            width = Dp1,
-                            color = colors.blackWhite.copy(alpha = 0.08f),
-                            shape = RoundedCornerShape(Dp20)
-                        )
-                        .padding(Dp16)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Dp20))
+                    .background(colors.whiteDarkGray)
+                    .border(
+                        width = Dp1,
+                        color = colors.blackWhite.copy(alpha = 0.08f),
+                        shape = RoundedCornerShape(Dp20)
+                    )
+                    .padding(Dp16)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = spacedBy(Dp14)
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = spacedBy(Dp14)
+                    Row(
+                        horizontalArrangement = spacedBy(Dp14),
+                        verticalAlignment = CenterVertically
                     ) {
-                        Row(
-                            horizontalArrangement = spacedBy(Dp14),
-                            verticalAlignment = CenterVertically
-                        ) {
-                            val isDoodle = MeverThemeAttr.isDoodle
-                            MeverIcon(
-                                icon = R.drawable.ic_quick_tile,
-                                iconBackgroundColor = if (isDoodle) colors.lightPurpleDarkGray else MeverViolet,
-                                iconTint = if (isDoodle) colors.blackWhite else null,
-                                iconSize = Dp40,
-                                iconPadding = Dp8
+                        val isDoodle = MeverThemeAttr.isDoodle
+                        MeverIcon(
+                            icon = R.drawable.ic_quick_tile,
+                            iconBackgroundColor = if (isDoodle) colors.lightPurpleDarkGray else MeverViolet,
+                            iconTint = if (isDoodle) colors.blackWhite else null,
+                            iconSize = Dp40,
+                            iconPadding = Dp8
+                        )
+                        Column {
+                            Text(
+                                text = stringResource(R.string.quick_tile_section_title),
+                                style = typography.bodyBold1,
+                                color = colors.blackWhite
                             )
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.quick_tile_section_title),
-                                    style = typography.bodyBold1,
-                                    color = colors.blackWhite
-                                )
-                                Text(
-                                    text = stringResource(R.string.quick_tile_how_to_use),
-                                    style = typography.body2,
-                                    color = colors.blackWhite.copy(alpha = 0.6f)
-                                )
-                            }
+                            Text(
+                                text = stringResource(R.string.quick_tile_how_to_use),
+                                style = typography.body2,
+                                color = colors.blackWhite.copy(alpha = 0.6f)
+                            )
                         }
-                        Text(
-                            text = stringResource(R.string.quick_tile_section_desc),
-                            style = typography.body2,
-                            color = colors.blackWhite.copy(alpha = 0.7f)
-                        )
-                        val steps = listOf(
-                            R.string.quick_tile_step_1,
-                            R.string.quick_tile_step_2,
-                            R.string.quick_tile_step_3,
-                            R.string.quick_tile_step_4,
-                            R.string.quick_tile_step_5
-                        )
-                        steps.forEachIndexed { index, stepResId ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = spacedBy(Dp12),
-                                verticalAlignment = Top
+                    }
+                    Text(
+                        text = stringResource(R.string.quick_tile_section_desc),
+                        style = typography.body2,
+                        color = colors.blackWhite.copy(alpha = 0.7f)
+                    )
+                    val steps = listOf(
+                        R.string.quick_tile_step_1,
+                        R.string.quick_tile_step_2,
+                        R.string.quick_tile_step_3,
+                        R.string.quick_tile_step_4,
+                        R.string.quick_tile_step_5
+                    )
+                    steps.forEachIndexed { index, stepResId ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = spacedBy(Dp12),
+                            verticalAlignment = Top
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(Dp20)
+                                    .clip(CircleShape)
+                                    .background(colors.alwaysPurple),
+                                contentAlignment = Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(Dp20)
-                                        .clip(CircleShape)
-                                        .background(colors.alwaysPurple),
-                                    contentAlignment = Center
-                                ) {
-                                    Text(
-                                        text = (index + 1).toString(),
-                                        style = typography.labelBold2,
-                                        color = colors.alwaysWhiteBlack
-                                    )
-                                }
                                 Text(
-                                    text = stringResource(stepResId),
-                                    style = typography.body2,
-                                    color = colors.blackWhite.copy(alpha = 0.85f),
-                                    modifier = Modifier.weight(1f)
+                                    text = (index + 1).toString(),
+                                    style = typography.labelBold2,
+                                    color = colors.alwaysWhiteBlack
                                 )
                             }
+                            Text(
+                                text = stringResource(stepResId),
+                                style = typography.body2,
+                                color = colors.blackWhite.copy(alpha = 0.85f),
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
                 }
