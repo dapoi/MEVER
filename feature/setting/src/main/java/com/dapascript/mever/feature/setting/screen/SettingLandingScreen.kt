@@ -124,6 +124,7 @@ internal fun SettingLandingScreen(
     }
     val isPipEnabled = isPipEnabled.collectAsStateValue()
     val isQuickNotifEnabled = isQuickNotifEnabled.collectAsStateValue()
+    val isHideMediaEnabled = isHideMediaEnabled.collectAsStateValue()
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val currentLanguageCode = remember(configuration, context) { getLanguageCode(context) }
@@ -232,6 +233,7 @@ internal fun SettingLandingScreen(
                 listState = listState,
                 isPipEnabled = isPipEnabled,
                 isQuickNotifEnabled = isQuickNotifEnabled,
+                isHideMediaEnabled = isHideMediaEnabled,
                 getLanguageCode = currentLanguageCode,
                 themeType = themeType,
                 themePalette = activePalette,
@@ -265,6 +267,7 @@ internal fun SettingLandingScreen(
                         navigator.navigate(SettingPaywallRoute)
                     }
                 },
+                onClickHideMedia = { saveHideMediaState(isHideMediaEnabled.not()) },
                 onClickPaypal = { showPaypalDialog = true },
                 onClickQris = { showBottomSheetQris = true },
                 onClickFaq = { navigator.navigate(SettingFaqRoute) },
@@ -285,6 +288,7 @@ private fun SettingLandingContent(
     listState: LazyListState,
     isPipEnabled: Boolean,
     isQuickNotifEnabled: Boolean,
+    isHideMediaEnabled: Boolean,
     getLanguageCode: String,
     themeType: ThemeType,
     themePalette: ThemePalette,
@@ -298,6 +302,7 @@ private fun SettingLandingContent(
     onClickCleanCache: () -> Unit,
     onClickPip: () -> Unit,
     onClickQuickNotif: () -> Unit,
+    onClickHideMedia: () -> Unit,
     onClickPaypal: () -> Unit,
     onClickQris: () -> Unit,
     onClickFaq: () -> Unit,
@@ -409,7 +414,7 @@ private fun SettingLandingContent(
                     val isDoodle = themePalette == Doodle
                     val doodleBg = colors.lightPurpleDarkGray
                     val doodleTint = colors.blackWhite
-                    val menuArgs = remember(menu, trailingTitle, isPipEnabled, isQuickNotifEnabled, isProActive, isDoodle, doodleBg, doodleTint) {
+                    val menuArgs = remember(menu, trailingTitle, isPipEnabled, isQuickNotifEnabled, isHideMediaEnabled, isProActive, isDoodle, doodleBg, doodleTint) {
                         MenuItemArgs(
                             leadingIcon = menu.icon,
                             leadingIconBackground = if (isDoodle) doodleBg else menu.iconBackgroundColor,
@@ -425,6 +430,7 @@ private fun SettingLandingContent(
                             },
                             trailingType = when (menu.leadingTitle) {
                                 context.getString(R.string.pip) -> Switch(isPipEnabled)
+                                context.getString(R.string.media_visibility) -> Switch(isHideMediaEnabled)
                                 else -> Default(trailingTitle = trailingTitle)
                             }
                         )
@@ -444,6 +450,7 @@ private fun SettingLandingContent(
                             onClickChangeTheme = { onClickChangeTheme(it) },
                             onClickPip = { onClickPip() },
                             onClickQuickNotif = { onClickQuickNotif() },
+                            onClickHideMedia = { onClickHideMedia() },
                             onClickCleanCache = { onClickCleanCache() },
                             onClickPaypal = { onClickPaypal() },
                             onClickQris = { onClickQris() },
@@ -469,6 +476,7 @@ private fun handleClickMenu(
     onClickChangeTheme: (ThemeType) -> Unit,
     onClickPip: () -> Unit,
     onClickQuickNotif: () -> Unit,
+    onClickHideMedia: () -> Unit,
     onClickCleanCache: () -> Unit,
     onClickPaypal: () -> Unit,
     onClickQris: () -> Unit,
@@ -483,6 +491,7 @@ private fun handleClickMenu(
         getString(R.string.theme) -> onClickChangeTheme(themeType)
         getString(R.string.pip) -> onClickPip()
         getString(R.string.quick_download_notif_title) -> onClickQuickNotif()
+        getString(R.string.media_visibility) -> onClickHideMedia()
         getString(R.string.clean_cache) -> onClickCleanCache()
         getString(R.string.paypal) -> onClickPaypal()
         getString(R.string.qris) -> onClickQris()

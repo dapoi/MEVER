@@ -74,6 +74,7 @@ class MeverDataStore @Inject constructor(
         const val KEY_ADS_THRESHOLD = "ads_threshold"
         const val KEY_PIP = "pip_enabled"
         const val KEY_QUICK_NOTIF = "quick_notif_enabled"
+        const val KEY_HIDE_MEDIA = "hide_media_from_gallery"
         const val KEY_IS_FIRST_CHANGE = "is_first_change_language"
         const val KEY_LAST_INTERACTION_TIME = "last_interaction_time"
 

@@ -28,7 +28,7 @@ internal object SettingLandingAttr {
         context: Context,
         appVersion: String,
         isProActive: Boolean = false
-    ) = with(context){
+    ) = with(context) {
         listOfNotNull(
             SettingMenus(
                 header = R.string.general,
@@ -71,6 +71,11 @@ internal object SettingLandingAttr {
                         leadingDesc = getString(R.string.quick_download_setting_desc),
                         icon = R.drawable.ic_quick_download_notif,
                         iconBackgroundColor = MeverPink
+                    ),
+                    SubMenu(
+                        leadingTitle = getString(R.string.media_visibility),
+                        icon = R.drawable.ic_hide_gallery,
+                        iconBackgroundColor = MeverCreamPink
                     )
                 )
             ),
@@ -93,7 +98,7 @@ internal object SettingLandingAttr {
                 header = R.string.support,
                 menus = listOf(
                     SubMenu(
-                        leadingTitle =getString(R.string.faq),
+                        leadingTitle = getString(R.string.faq),
                         icon = R.drawable.ic_faq,
                         iconBackgroundColor = MeverCreamPink
                     ),

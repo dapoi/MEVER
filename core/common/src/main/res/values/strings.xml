@@ -43,6 +43,7 @@
     <string name="notification">Notification</string>
     <string name="theme">Theme</string>
     <string name="pip">Picture-in-Picture</string>
+    <string name="media_visibility">Media Visibility</string>
     <string name="appreciate">Appreciate</string>
     <string name="paypal">PayPal</string>
     <string name="qris">QRIS</string>

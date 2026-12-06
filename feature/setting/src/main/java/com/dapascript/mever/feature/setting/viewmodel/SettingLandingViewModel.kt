@@ -1,6 +1,7 @@
 package com.dapascript.mever.feature.setting.viewmodel
 
 import android.content.Context
+import android.media.MediaScannerConnection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,8 +12,10 @@ import com.dapascript.mever.core.common.ui.theme.ThemePalette.CLASSIC
 import com.dapascript.mever.core.common.ui.theme.ThemeType
 import com.dapascript.mever.core.common.ui.theme.ThemeType.System
 import com.dapascript.mever.core.common.util.getAppVersion
+import com.dapascript.mever.core.common.util.storage.StorageUtil.getMeverFolder
 import com.dapascript.mever.core.data.repository.MeverRepository
 import com.dapascript.mever.core.data.repository.SubscriptionRepository
+import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_HIDE_MEDIA
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_PIP
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_QUICK_NOTIF
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_THEME
@@ -28,6 +31,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -81,6 +85,12 @@ internal class SettingLandingViewModel @Inject constructor(
         initialValue = false
     )
 
+    val isHideMediaEnabled = repository.getPreference(KEY_HIDE_MEDIA, false).stateIn(
+        scope = viewModelScope,
+        started = WhileSubscribed(),
+        initialValue = false
+    )
+
     init {
         viewModelScope.launch {
             val version = withContext(IO) { getAppVersion(context) }
@@ -92,6 +102,35 @@ internal class SettingLandingViewModel @Inject constructor(
 
     fun savePipState(isPipEnabled: Boolean) = viewModelScope.launch {
         repository.savePreference(KEY_PIP, isPipEnabled)
+    }
+
+    fun saveHideMediaState(isHideMediaEnabled: Boolean) = viewModelScope.launch {
+        repository.savePreference(KEY_HIDE_MEDIA, isHideMediaEnabled)
+        withContext(IO) {
+            val meverFolder = getMeverFolder()
+            val noMediaFile = File(meverFolder, ".nomedia")
+            if (isHideMediaEnabled) {
+                if (!noMediaFile.exists()) {
+                    try {
+                        noMediaFile.createNewFile()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }
+            } else {
+                if (noMediaFile.exists()) {
+                    try {
+                        noMediaFile.delete()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }
+            }
+            val files = meverFolder.listFiles()?.map { it.absolutePath }?.toTypedArray()
+            if (!files.isNullOrEmpty()) {
+                MediaScannerConnection.scanFile(context, files, null, null)
+            }
+        }
     }
 
     fun checkSubscriptionEntitlement() {
