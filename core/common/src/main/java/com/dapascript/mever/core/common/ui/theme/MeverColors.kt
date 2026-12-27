@@ -26,6 +26,7 @@ val MeverLightBlue = Color(0xFFD6EEFB)
 val MeverPink = Color(0xFFFBD6D6)
 val MeverLightPink = Color(0xFFF9E7FF)
 val MeverCreamPink = Color(0xFFFBE5D6)
+val MeverLightRed = Color(0xFFFFEBEE)
 
 // Doodle
 val MeverDoodleDark = Color(0xFF121212)
@@ -59,7 +60,8 @@ sealed class MeverColors(
     val lightPurpleDarkGray: Color,
     val lightOrangeDarkGray: Color,
     val lightPinkDarkGray: Color,
-    val lightBlueDarkGray: Color
+    val lightBlueDarkGray: Color,
+    val lightRedDarkGray: Color
 ) {
     data object Light : MeverColors(
         alwaysPurple = MeverPurple,
@@ -79,7 +81,8 @@ sealed class MeverColors(
         lightPurpleDarkGray = MeverLightPurple,
         lightOrangeDarkGray = MeverLightOrange,
         lightPinkDarkGray = MeverLightPink,
-        lightBlueDarkGray = MeverLightBlue
+        lightBlueDarkGray = MeverLightBlue,
+        lightRedDarkGray = MeverLightRed
     )
 
     data object Dark : MeverColors(
@@ -100,7 +103,8 @@ sealed class MeverColors(
         lightPurpleDarkGray = MeverDarkGray,
         lightOrangeDarkGray = MeverDarkGray,
         lightPinkDarkGray = MeverDarkGray,
-        lightBlueDarkGray = MeverDarkGray
+        lightBlueDarkGray = MeverDarkGray,
+        lightRedDarkGray = MeverDarkGray
     )
 
     class PaletteColors(
@@ -121,7 +125,8 @@ sealed class MeverColors(
         lightPurpleDarkGray: Color,
         lightOrangeDarkGray: Color,
         lightPinkDarkGray: Color,
-        lightBlueDarkGray: Color
+        lightBlueDarkGray: Color,
+        lightRedDarkGray: Color
     ) : MeverColors(
         alwaysPurple = alwaysPurple,
         alwaysWhite = alwaysWhite,
@@ -140,7 +145,8 @@ sealed class MeverColors(
         lightPurpleDarkGray = lightPurpleDarkGray,
         lightOrangeDarkGray = lightOrangeDarkGray,
         lightPinkDarkGray = lightPinkDarkGray,
-        lightBlueDarkGray = lightBlueDarkGray
+        lightBlueDarkGray = lightBlueDarkGray,
+        lightRedDarkGray = lightRedDarkGray
     )
 
     companion object {
@@ -169,7 +175,8 @@ sealed class MeverColors(
                         lightPurpleDarkGray = MeverDoodleDarkSurface,
                         lightOrangeDarkGray = MeverDoodleDarkSurface,
                         lightPinkDarkGray = MeverDoodleDarkSurface,
-                        lightBlueDarkGray = MeverDoodleDarkSurface
+                        lightBlueDarkGray = MeverDoodleDarkSurface,
+                        lightRedDarkGray = MeverDoodleDarkSurface
                     )
                 } else {
                     PaletteColors(
@@ -190,7 +197,8 @@ sealed class MeverColors(
                         lightPurpleDarkGray = MeverDoodleLightSoft,
                         lightOrangeDarkGray = MeverDoodleLightSoft,
                         lightPinkDarkGray = MeverDoodleLightSoft,
-                        lightBlueDarkGray = MeverDoodleLightSoft
+                        lightBlueDarkGray = MeverDoodleLightSoft,
+                        lightRedDarkGray = MeverDoodleLightSoft
                     )
                 }
             }

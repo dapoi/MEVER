@@ -210,6 +210,7 @@ fun MeverPhotoViewer(
                 when (item) {
                     DELETE -> showDeleteDialog = true
                     SHARE -> onClickShare()
+                    else -> Unit
                 }
             }
         )

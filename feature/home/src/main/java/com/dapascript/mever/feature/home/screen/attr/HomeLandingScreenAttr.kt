@@ -9,9 +9,11 @@ import com.dapascript.mever.core.navigation.route.ExploreScreenRoute.ImageFinder
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.AI_IMAGE
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.ART_IMAGE
+import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.AUDIO_EXTRACTOR
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.FIND_IMAGE
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.REMOVE_BG
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.WA
+import com.dapascript.mever.core.navigation.route.HomeScreenRoute.VideoToMp3Route
 import com.dapascript.mever.core.navigation.route.WaScreenRoute.WaStatusLandingRoute
 
 internal object HomeLandingScreenAttr {
@@ -22,6 +24,7 @@ internal object HomeLandingScreenAttr {
         FIND_IMAGE -> colors.lightOrangeDarkGray
         AI_IMAGE -> colors.lightPinkDarkGray
         ART_IMAGE -> colors.lightBlueDarkGray
+        AUDIO_EXTRACTOR -> colors.lightRedDarkGray
     }
 
     internal fun QuickToolsType.getRoute() = when (this) {
@@ -30,5 +33,6 @@ internal object HomeLandingScreenAttr {
         FIND_IMAGE -> ImageFinderRoute
         AI_IMAGE -> AiImageGeneratorLandingRoute
         ART_IMAGE -> ArtImageRoute
+        AUDIO_EXTRACTOR -> VideoToMp3Route
     }
 }

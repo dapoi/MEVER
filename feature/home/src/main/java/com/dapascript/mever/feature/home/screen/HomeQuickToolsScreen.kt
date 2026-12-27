@@ -147,8 +147,9 @@ internal fun HomeQuickToolsScreen(
                                 desc = data.featureDesc,
                                 cardColor = data.toolsType.getCardColor(),
                                 titleStyle = typography.bodyBold2,
-                                descStyle = typography.body3
-                            ) { navigator.navigate(data.toolsType.getRoute()) }
+                                descStyle = typography.body3,
+                                onClick = { navigator.navigate(data.toolsType.getRoute()) }
+                            )
                         }
                     }
                 }

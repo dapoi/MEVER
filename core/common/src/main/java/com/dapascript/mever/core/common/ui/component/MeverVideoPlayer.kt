@@ -116,6 +116,7 @@ import androidx.media3.ui.PlayerView
 import com.dapascript.mever.core.common.R
 import com.dapascript.mever.core.common.ui.attr.MeverContentViewerAttr.ContentViewerActionMenu
 import com.dapascript.mever.core.common.ui.attr.MeverContentViewerAttr.ContentViewerActionMenu.DELETE
+import com.dapascript.mever.core.common.ui.attr.MeverContentViewerAttr.ContentViewerActionMenu.EXTRACT_AUDIO
 import com.dapascript.mever.core.common.ui.attr.MeverContentViewerAttr.ContentViewerActionMenu.SHARE
 import com.dapascript.mever.core.common.ui.attr.MeverTopBarAttr.ActionMenu
 import com.dapascript.mever.core.common.ui.attr.MeverTopBarAttr.TopBarArgs
@@ -167,13 +168,14 @@ fun MeverVideoPlayer(
     onClickDelete: () -> Unit,
     onClickShare: () -> Unit,
     onClickBack: () -> Unit,
+    onClickExtractAudio: (() -> Unit)? = null,
     onFullScreenChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
-    val actionMenus = remember(isDeletable) {
+    val actionMenus = remember(isDeletable, onClickExtractAudio) {
         ContentViewerActionMenu.entries.filter { menu ->
-            !isDeletable.not() || menu != DELETE
+            (!isDeletable.not() || menu != DELETE) && (onClickExtractAudio != null || menu != EXTRACT_AUDIO)
         }
     }
 
@@ -475,6 +477,7 @@ fun MeverVideoPlayer(
                 when (item) {
                     DELETE -> showDeleteDialog = true
                     SHARE -> onClickShare()
+                    EXTRACT_AUDIO -> onClickExtractAudio?.invoke()
                 }
             }
         )

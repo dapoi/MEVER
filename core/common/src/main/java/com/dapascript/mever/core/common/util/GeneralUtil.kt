@@ -393,6 +393,17 @@ fun syncToGallery(context: Context, fileName: String) {
     }
 }
 
+fun syncFileToGallery(context: Context, file: File) {
+    if (file.exists()) {
+        MediaScannerConnection.scanFile(
+            context,
+            arrayOf(file.absolutePath),
+            null,
+            null
+        )
+    }
+}
+
 fun convertToTimeFormat(milliseconds: Long): String {
     val seconds = milliseconds / 1000
     val minutes = seconds / 60

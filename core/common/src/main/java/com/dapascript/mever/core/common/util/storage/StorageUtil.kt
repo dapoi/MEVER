@@ -64,6 +64,12 @@ object StorageUtil {
         return folder
     }
 
+    fun getAudioFolder(): File {
+        val folder = getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+        if (folder.exists().not()) folder.mkdirs()
+        return folder
+    }
+
     suspend fun getMeverFiles(dir: File): List<File> = withContext(IO) {
         if ((dir.exists() && dir.isDirectory).not()) return@withContext emptyList()
         dir.listFiles()?.asSequence()

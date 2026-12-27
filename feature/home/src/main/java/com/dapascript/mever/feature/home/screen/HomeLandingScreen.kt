@@ -175,10 +175,12 @@ import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickTools
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.AI_IMAGE
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.ART_IMAGE
+import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.AUDIO_EXTRACTOR
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.FIND_IMAGE
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.REMOVE_BG
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.WA
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingLandingRoute
+import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingPaywallRoute
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingQuickDownloadRoute
 import com.dapascript.mever.feature.home.screen.attr.HomeLandingScreenAttr.getCardColor
 import com.dapascript.mever.feature.home.screen.attr.HomeLandingScreenAttr.getRoute
@@ -905,7 +907,9 @@ private fun HomeLandingContent(
             message = snackbarMessage,
             actionMessage = if (contentId != null) stringResource(R.string.cancel) else null,
             snackbarColor = if (contentId != null) MeverRed else colors.alwaysPurple,
-            onClickSnackbarAction = { contentId?.let { delete(it) } },
+            onClickSnackbarAction = {
+                contentId?.let { delete(it) }
+            },
             onClearSnackbar = {
                 snackbarMessage = ""
                 contentId = null
@@ -1333,16 +1337,22 @@ private fun getFeatureCards(
 ) = with(context) {
     listOfNotNull(
         FeatureCard(
-            featureName = getString(R.string.wa_status),
-            featureDesc = getString(R.string.wa_status_desc),
-            icon = R.drawable.ic_wa,
-            toolsType = WA
+            featureName = getString(R.string.audio_extractor),
+            featureDesc = getString(R.string.audio_extractor_desc),
+            icon = R.drawable.ic_audio_extractor,
+            toolsType = AUDIO_EXTRACTOR
         ),
         FeatureCard(
             featureName = getString(R.string.remove_bg),
             featureDesc = getString(R.string.remove_bg_desc),
             icon = R.drawable.ic_remove_bg,
             toolsType = REMOVE_BG
+        ),
+        FeatureCard(
+            featureName = getString(R.string.wa_status),
+            featureDesc = getString(R.string.wa_status_desc),
+            icon = R.drawable.ic_wa,
+            toolsType = WA
         ),
         if (isGoImgEnabled) {
             FeatureCard(
