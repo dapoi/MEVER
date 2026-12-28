@@ -61,6 +61,7 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp100
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp130
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp150
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp20
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp24
@@ -69,8 +70,8 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp4
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp40
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp60
-import com.dapascript.mever.core.common.ui.theme.Dimens.Dp62
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp72
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp80
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
@@ -289,7 +290,7 @@ internal fun SettingLandingScreen(
         }
 
         if (isInitialLoading) {
-            SettingShimmer()
+            SettingShimmer(isProActive = isProActive)
         }
     }
 }
@@ -528,7 +529,10 @@ private fun handleClickMenu(
 }
 
 @Composable
-private fun SettingShimmer(modifier: Modifier = Modifier) {
+private fun SettingShimmer(
+    isProActive: Boolean,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -557,8 +561,8 @@ private fun SettingShimmer(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = Dp24, end = Dp24, top = Dp24, bottom = Dp32)
-                .height(Dp62)
-                .clip(RoundedCornerShape(Dp16))
+                .height(if (isProActive) Dp72 else Dp150)
+                .clip(RoundedCornerShape(Dp20))
                 .meverShimmer(true)
         )
         repeat(3) { sectionIndex ->

@@ -35,7 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale.Companion.FillBounds
+import androidx.compose.ui.layout.ContentScale.Companion.Crop
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,7 +63,6 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp48
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp6
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.MeverBlack
-import com.dapascript.mever.core.common.ui.theme.MeverGray
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.isDarkMode
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
@@ -125,7 +124,7 @@ internal fun SettingPaywallScreen(
                         MeverImage(
                             modifier = Modifier.fillMaxSize(),
                             source = paywallHeader,
-                            contentScale = FillBounds
+                            contentScale = Crop
                         )
                         if (isDarkMode) {
                             Box(
@@ -144,7 +143,7 @@ internal fun SettingPaywallScreen(
                                             MeverTransparent,
                                             colors.whiteDark.copy(alpha = 0.3f),
                                             colors.whiteDark.copy(alpha = 0.85f),
-                                            colors.whiteDark
+                                            colors.whiteDark.copy(alpha = 0.95f)
                                         )
                                     )
                                 )
@@ -257,7 +256,7 @@ internal fun SettingPaywallScreen(
                         }
                     }
 
-                    if (statusMessage != null && selectedPackage != null) {
+                    if (!statusMessage.isNullOrBlank()) {
                         Text(
                             text = statusMessage.orEmpty(),
                             style = typography.body2,
@@ -306,22 +305,22 @@ internal fun SettingPaywallScreen(
                         Text(
                             text = stringResource(R.string.restore_purchases),
                             style = typography.label2,
-                            color = MeverGray,
+                            color = colors.alwaysGray,
                             modifier = Modifier.clickable(enabled = isPurchasing.not()) {
                                 restorePurchases(noActiveSubMsg) {
-                                    navigator.navigateBack()
+                                    recreateActivity(context, activity)
                                 }
                             }
                         )
                         Text(
                             text = "•",
                             style = typography.label2,
-                            color = MeverGray
+                            color = colors.alwaysGray
                         )
                         Text(
                             text = stringResource(R.string.terms),
                             style = typography.label2,
-                            color = MeverGray,
+                            color = colors.alwaysGray,
                             modifier = Modifier.clickable {
                                 navigateToBrowser(context, "https://mever.my.id/license")
                             }
@@ -329,12 +328,12 @@ internal fun SettingPaywallScreen(
                         Text(
                             text = "•",
                             style = typography.label2,
-                            color = MeverGray
+                            color = colors.alwaysGray
                         )
                         Text(
                             text = stringResource(R.string.privacy),
                             style = typography.label2,
-                            color = MeverGray,
+                            color = colors.alwaysGray,
                             modifier = Modifier.clickable {
                                 navigateToBrowser(context, "https://mever.my.id/privacy-policy")
                             }
@@ -349,7 +348,7 @@ internal fun SettingPaywallScreen(
                     .align(TopEnd)
                     .statusBarsPadding()
                     .padding(end = Dp16, top = Dp8)
-                    .size(Dp32)
+                    .size(Dp40)
                     .clip(CircleShape)
                     .background(
                         brush = Brush.linearGradient(
@@ -373,7 +372,7 @@ internal fun SettingPaywallScreen(
                 contentAlignment = Center
             ) {
                 Icon(
-                    modifier = Modifier.size(Dp24),
+                    modifier = Modifier.size(Dp20),
                     imageVector = ImageVector.vectorResource(R.drawable.ic_clear),
                     contentDescription = "Close",
                     tint = MeverWhite.copy(alpha = 0.9f)
