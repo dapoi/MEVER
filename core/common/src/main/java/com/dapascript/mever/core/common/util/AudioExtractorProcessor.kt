@@ -199,11 +199,11 @@ object AudioExtractorProcessor {
                     audioFormat.getLong(MediaFormat.KEY_DURATION)
                 } else 0L
 
-                val timeStamp = System.currentTimeMillis()
+                val timeStamp = changeToCurrentDate(System.currentTimeMillis())
                 val rawBaseName = outputFileName?.substringBeforeLast(".")
                     ?.let(::sanitizeFilename)
                     .orEmpty()
-                val baseName = rawBaseName.ifBlank { "Audio_$timeStamp" }
+                val baseName = rawBaseName.ifBlank { "MEVER_$timeStamp" }
                 val extension = if (mimeType?.contains("mp3", ignoreCase = true) == true) {
                     "mp3"
                 } else {

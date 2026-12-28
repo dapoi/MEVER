@@ -167,23 +167,21 @@ import com.dapascript.mever.core.data.deeplink.event.DeeplinkEvent.ImageGenerato
 import com.dapascript.mever.core.data.deeplink.event.DeeplinkEvent.SettingQuickDownload
 import com.dapascript.mever.core.data.deeplink.event.DeeplinkEvent.SharedUrl
 import com.dapascript.mever.core.navigation.helper.Navigator
-import com.dapascript.mever.core.navigation.route.AiScreenRoute.AiImageGeneratorResultRoute
 import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute
 import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute.Content
 import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryLandingRoute
-import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute
-import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard
-import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.AI_IMAGE
-import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.ART_IMAGE
-import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.AUDIO_EXTRACTOR
-import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.FIND_IMAGE
-import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.REMOVE_BG
-import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute.FeatureCard.QuickToolsType.WA
+import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolAiImageGeneratorResultRoute
+import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute
+import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard
+import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.AI_IMAGE
+import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.ART_IMAGE
+import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.AUDIO_EXTRACTOR
+import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.FIND_IMAGE
+import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.REMOVE_BG
+import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.WA
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingLandingRoute
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingPaywallRoute
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingQuickDownloadRoute
-import com.dapascript.mever.feature.home.screen.attr.HomeLandingScreenAttr.getCardColor
-import com.dapascript.mever.feature.home.screen.attr.HomeLandingScreenAttr.getRoute
 import com.dapascript.mever.feature.home.screen.component.HandleBottomSheetDownload
 import com.dapascript.mever.feature.home.screen.component.HandleBottomSheetPlatformSupport
 import com.dapascript.mever.feature.home.screen.component.HandleBottomSheetYouTubeQuality
@@ -1132,7 +1130,7 @@ private fun QuickToolsSection(
             )
             if (isPhoneDevice || downloadSize < 4) Text(
                 modifier = Modifier.onCustomClick {
-                    onClick(HomeQuickToolsRoute(featureCards = featuresCard))
+                    onClick(QuickToolLandingRoute(featureCards = featuresCard))
                 },
                 text = stringResource(R.string.all_tools),
                 style = typography.bodyBold2,
@@ -1306,7 +1304,7 @@ private fun HandleDeeplinkEvent(
 
             is ImageGenerator -> {
                 navigator.navigate(
-                    route = AiImageGeneratorResultRoute(
+                    route = QuickToolAiImageGeneratorResultRoute(
                         prompt = event.prompt,
                         artStyle = event.artStyle,
                         imageResponse = event.imageResponse,

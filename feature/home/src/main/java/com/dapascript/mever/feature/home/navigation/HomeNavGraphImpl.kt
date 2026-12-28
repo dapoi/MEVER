@@ -11,11 +11,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.dapascript.mever.core.navigation.base.BaseNavGraph
 import com.dapascript.mever.core.navigation.helper.Navigator
 import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeLandingRoute
-import com.dapascript.mever.core.navigation.route.HomeScreenRoute.HomeQuickToolsRoute
-import com.dapascript.mever.core.navigation.route.HomeScreenRoute.VideoToMp3Route
 import com.dapascript.mever.feature.home.screen.HomeLandingScreen
-import com.dapascript.mever.feature.home.screen.HomeQuickToolsScreen
-import com.dapascript.mever.feature.home.screen.VideoToMp3Screen
 import javax.inject.Inject
 
 internal class HomeNavGraphImpl @Inject constructor() : BaseNavGraph {
@@ -30,7 +26,5 @@ internal class HomeNavGraphImpl @Inject constructor() : BaseNavGraph {
                 }
             }
         ) { HomeLandingScreen(navigator) }
-        entry<HomeQuickToolsRoute> { args -> HomeQuickToolsScreen(navigator, args) }
-        entry<VideoToMp3Route> { VideoToMp3Screen(navigator) }
     }
 }

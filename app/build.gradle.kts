@@ -72,13 +72,11 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.data)
     implementation(projects.core.navigation)
-    implementation(projects.feature.ai)
-    implementation(projects.feature.explore)
     implementation(projects.feature.gallery)
     implementation(projects.feature.home)
+    implementation(projects.feature.quicktool)
     implementation(projects.feature.setting)
     implementation(projects.feature.startup)
-    implementation(projects.feature.wa)
 
     testDependencies()
 }

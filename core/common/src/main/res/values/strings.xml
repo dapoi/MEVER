@@ -264,13 +264,12 @@
     <string name="restart_required">Restart Required</string>
     <string name="media_hidden">Media will be hidden from your device. Please restart the app to apply changes.</string>
     <string name="media_visible">Media will be visible in your device. Please restart the app to apply changes.</string>
-    <string name="audio_extractor">Video to MP3</string>
+    <string name="audio_extractor">Video to Audio</string>
     <string name="audio_extractor_desc">Extract audio track from video files instantly.</string>
-    <string name="extract_audio">Extract Audio (MP3)</string>
+    <string name="extract_audio">Extract Audio</string>
     <string name="extracting_audio">Extracting audio track…</string>
     <string name="audio_extracted_success">Audio extracted successfully!</string>
     <string name="audio_extraction_failed">Failed to extract audio from video.</string>
-    <string name="video_to_mp3_pro_required">MEVER PRO is required to extract audio from videos.</string>
     <string name="select_video">Select Video</string>
     <string name="pick_video_title">Pick a video file</string>
     <string name="pick_video_supported">MP4, MKV, MOV or WEBM supported</string>
