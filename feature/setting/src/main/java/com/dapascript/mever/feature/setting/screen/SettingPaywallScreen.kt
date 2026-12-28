@@ -72,8 +72,8 @@ import com.dapascript.mever.core.common.ui.theme.MeverWhite
 import com.dapascript.mever.core.common.ui.theme.TextDimens.Sp22
 import com.dapascript.mever.core.common.util.LocalActivity
 import com.dapascript.mever.core.common.util.navigateToBrowser
+import com.dapascript.mever.core.common.util.recreateActivity
 import com.dapascript.mever.core.navigation.helper.Navigator
-import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingLandingRoute
 import com.dapascript.mever.feature.setting.viewmodel.SettingPaywallViewModel
 
 @Composable
@@ -289,7 +289,7 @@ internal fun SettingPaywallScreen(
                         onClick = {
                             if (selectedPackage != null) {
                                 purchaseSelectedPackage(activity) {
-                                    navigator.navigateBack(popUpTo = SettingLandingRoute::class)
+                                    recreateActivity(context, activity)
                                 }
                             } else {
                                 fetchOfferings()
