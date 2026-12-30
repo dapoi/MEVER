@@ -396,6 +396,7 @@ private fun VideoToAudioBody(
                     uiState = uiState,
                     outputFileName = outputFileNameState.text.toString(),
                     isProActive = isProActive,
+                    showDivider = showBottomFade,
                     onPickVideo = onPickVideo,
                     onConvert = onConvert,
                     onClear = onClear,
@@ -419,6 +420,7 @@ private fun BottomActionDock(
     uiState: VideoToAudioUiState,
     outputFileName: String,
     isProActive: Boolean,
+    showDivider: Boolean,
     onPickVideo: () -> Unit,
     onConvert: () -> Unit,
     onClear: () -> Unit,
@@ -431,11 +433,13 @@ private fun BottomActionDock(
             .background(colors.whiteDark)
             .navigationBarsPadding()
     ) {
-        HorizontalDivider(
-            modifier = Modifier.fillMaxWidth(),
-            thickness = Dp1,
-            color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.10f else 0.08f)
-        )
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.fillMaxWidth(),
+                thickness = Dp1,
+                color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.10f else 0.08f)
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()

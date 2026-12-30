@@ -610,6 +610,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                         isSaved = isSaved,
                         imageUri = imageUri,
                         resultBitmap = resultBitmap,
+                        showDivider = showBottomFade,
                         onPickImage = onPickImage,
                         onRemoveBackground = onRemoveBackground,
                         onSaveImage = onSaveImage,
@@ -632,6 +633,7 @@ private fun BgRemovalBottomDock(
     isSaved: Boolean,
     imageUri: Uri?,
     resultBitmap: Bitmap?,
+    showDivider: Boolean,
     onPickImage: () -> Unit,
     onRemoveBackground: () -> Unit,
     onSaveImage: () -> Unit,
@@ -644,11 +646,13 @@ private fun BgRemovalBottomDock(
             .background(colors.whiteDark)
             .navigationBarsPadding()
     ) {
-        HorizontalDivider(
-            modifier = Modifier.fillMaxWidth(),
-            thickness = Dp1,
-            color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.10f else 0.08f)
-        )
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.fillMaxWidth(),
+                thickness = Dp1,
+                color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.10f else 0.08f)
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
