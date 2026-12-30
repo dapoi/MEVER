@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment.Companion.Center
+import androidx.compose.ui.Alignment.Companion.TopEnd
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -22,13 +24,14 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow.Companion.Ellipsis
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp10
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp24
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp4
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp40
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.Dimens.DpHalf
-import com.dapascript.mever.core.common.ui.theme.MeverDark
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
@@ -44,16 +47,32 @@ fun MeverFeatureCard(
     maxLinesDesc: Int = Int.MAX_VALUE,
     titleStyle: TextStyle = typography.bodyBold3,
     descStyle: TextStyle = typography.label3,
+    showProBadge: Boolean = false,
     onClick: () -> Unit
 ) {
     val isDarkMode = MeverThemeAttr.isDarkMode
     val isDoodle = MeverThemeAttr.isDoodle
+    val glowColor = when {
+        isDarkMode && isDoodle -> colors.blackWhite.copy(alpha = 0.05f)
+        isDarkMode -> cardColor.copy(alpha = 0.22f)
+        else -> cardColor.copy(alpha = 0.95f)
+    }
+    val iconBgColor = when {
+        isDarkMode && isDoodle -> colors.blackWhite.copy(alpha = 0.08f)
+        isDarkMode -> cardColor.copy(alpha = 0.16f)
+        isDoodle -> colors.lightPurpleDarkGray
+        else -> cardColor.copy(alpha = 0.5f)
+    }
+
     Box(
         modifier = modifier
-            .border(
-                width = DpHalf,
-                color = cardColor.copy(alpha = if (isDarkMode) 0.3f else 0.8f),
-                shape = RoundedCornerShape(Dp12)
+            .then(
+                if (isDarkMode) Modifier
+                else Modifier.border(
+                    width = DpHalf,
+                    color = if (isDoodle) colors.blackWhite.copy(alpha = 0.1f) else cardColor.copy(alpha = 0.8f),
+                    shape = RoundedCornerShape(Dp12)
+                )
             )
             .background(
                 color = colors.whiteDarkGray,
@@ -63,10 +82,7 @@ fun MeverFeatureCard(
             .drawBehind {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(
-                            cardColor.copy(alpha = if (isDarkMode) 0.5f else 0.95f),
-                            Color.Transparent
-                        ),
+                        colors = listOf(glowColor, Color.Transparent),
                         center = Offset(size.width / 2f, size.height),
                         radius = size.width * 0.8f
                     ),
@@ -75,18 +91,17 @@ fun MeverFeatureCard(
                 )
             }
             .onCustomClick { onClick() }
-            .padding(Dp4)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(Dp12)
+                .padding(Dp16)
         ) {
             Box(
                 modifier = Modifier
                     .size(Dp40)
                     .clip(RoundedCornerShape(Dp8))
-                    .background(color = if (isDarkMode) MeverDark else if (isDoodle) colors.lightPurpleDarkGray else cardColor.copy(alpha = 0.5f)),
+                    .background(color = iconBgColor),
                 contentAlignment = Center
             ) {
                 MeverImage(
@@ -112,6 +127,14 @@ fun MeverFeatureCard(
                 maxLines = maxLinesDesc,
                 overflow = Ellipsis,
                 color = colors.alwaysGray
+            )
+        }
+
+        if (showProBadge) {
+            MeverProBadge(
+                modifier = Modifier.align(TopEnd),
+                shape = RoundedCornerShape(bottomStart = Dp10),
+                contentPadding = PaddingValues(horizontal = Dp8, vertical = Dp4)
             )
         }
     }

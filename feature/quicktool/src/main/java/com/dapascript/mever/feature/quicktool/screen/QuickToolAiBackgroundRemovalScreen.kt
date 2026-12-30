@@ -16,10 +16,20 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalOverscrollFactory
@@ -51,7 +61,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
-import androidx.compose.material3.SnackbarDuration.Long
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,15 +74,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment.Companion.BottomCenter
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Alignment.Companion.CenterVertically
-import androidx.compose.ui.Alignment.Companion.TopEnd
-import androidx.compose.ui.Alignment.Companion.TopStart
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -118,11 +129,11 @@ import com.dapascript.mever.core.common.ui.component.MeverDeclinedPermissionDial
 import com.dapascript.mever.core.common.ui.component.MeverDialog
 import com.dapascript.mever.core.common.ui.component.MeverImage
 import com.dapascript.mever.core.common.ui.component.MeverPermissionHandler
-import com.dapascript.mever.core.common.ui.component.MeverSnackbar
 import com.dapascript.mever.core.common.ui.component.rememberInterstitialAd
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp10
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp120
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp14
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp18
@@ -131,17 +142,16 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp20
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp22
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp24
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp28
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp3
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp4
-import com.dapascript.mever.core.common.ui.theme.Dimens.Dp48
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp52
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp6
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
-import com.dapascript.mever.core.common.ui.theme.Dimens.Dp80
 import com.dapascript.mever.core.common.ui.theme.MeverBlack
-import com.dapascript.mever.core.common.ui.theme.MeverRed
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
+import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.isDarkMode
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
 import com.dapascript.mever.core.common.ui.theme.MeverTransparent
 import com.dapascript.mever.core.common.ui.theme.MeverWhite
@@ -158,6 +168,8 @@ import com.dapascript.mever.core.common.util.navigateToAppSettings
 import com.dapascript.mever.core.common.util.navigateToSystemGallery
 import com.dapascript.mever.core.common.util.onClickWithAds
 import com.dapascript.mever.core.common.util.onCustomClick
+import com.dapascript.mever.core.common.util.state.UiState.StateLoading
+import com.dapascript.mever.core.common.util.state.UiState.StateSuccess
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
 import com.dapascript.mever.core.common.util.syncToGallery
 import com.dapascript.mever.core.navigation.helper.Navigator
@@ -174,8 +186,10 @@ import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolAiBackgroundR
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolAiBackgroundRemovalAttr.SaveResult.ImageLocation.GALLERY
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolAiBackgroundRemovalAttr.SaveResult.ImageLocation.IN_APP
 import com.dapascript.mever.feature.quicktool.viewmodel.QuickToolAiBackgroundRemovalViewModel
+import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.compose.foundation.layout.Arrangement.Center as ArrangementCenter
 
@@ -196,15 +210,16 @@ internal fun QuickToolAiBackgroundRemovalScreen(
     val isProActive = isProActive.collectAsStateValue()
 
     var permissionsToRequest by remember { mutableStateOf<List<String>>(emptyList()) }
-    var isLoading by rememberSaveable { mutableStateOf(false) }
+    val isLoading = saveImageState is StateLoading
     var isSaved by rememberSaveable { mutableStateOf(false) }
     var imageUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var resultBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var resultBitmap by remember {
+        mutableStateOf((backgroundRemovalState as? StateSuccess)?.data)
+    }
     var errorMessage by rememberSaveable { mutableStateOf("") }
     var isProcessing by rememberSaveable { mutableStateOf(false) }
     var showSourceDialog by remember { mutableStateOf(false) }
-    var snackbarMessage by remember { mutableStateOf("") }
     var showColorPicker by remember { mutableStateOf(false) }
     var hue by rememberSaveable { mutableFloatStateOf(0f) }
     var saturation by rememberSaveable { mutableFloatStateOf(1f) }
@@ -231,8 +246,10 @@ internal fun QuickToolAiBackgroundRemovalScreen(
             .filter { !it }
             .collect {
                 if (listState.firstVisibleItemIndex == 0) {
+                    val headerSize = listState.layoutInfo.visibleItemsInfo
+                        .firstOrNull { it.index == 0 }?.size ?: 0
                     val offset = listState.firstVisibleItemScrollOffset
-                    if (offset in 1..100) {
+                    if (headerSize > 0 && offset in 1 until headerSize) {
                         val target = if (offset < 50) 0 else 1
                         listState.animateScrollToItem(target)
                     }
@@ -281,6 +298,20 @@ internal fun QuickToolAiBackgroundRemovalScreen(
             showSourceDialog = true
         }
     }
+    val onPickFromGallery = {
+        if (!isProcessing && !isLoading) {
+            imagePicker.launch(PickVisualMediaRequest(ImageOnly))
+        }
+    }
+    val onPickFromCamera = {
+        if (!isProcessing && !isLoading) {
+            if (getCameraPermission().all { context.checkSelfPermission(it) == PERMISSION_GRANTED }) {
+                launchCamera()
+            } else {
+                permissionsToRequest = getCameraPermission()
+            }
+        }
+    }
     val onPickBackground = {
         backgroundPicker.launch(PickVisualMediaRequest(ImageOnly))
     }
@@ -294,7 +325,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                                 Content(
                                     id = 0,
                                     isVideo = false,
-                                    fileName = resources.getString(R.string.preview),
+                                    fileName = "",
                                     media = path,
                                     isPreview = true,
                                     isDeletable = false,
@@ -313,8 +344,26 @@ internal fun QuickToolAiBackgroundRemovalScreen(
         imageUri?.let { removeBackground(imageUri = it) }
         Unit
     }
+    val triggerSaveImage = {
+        onClickWithAds(
+            buttonClickCount = getButtonClickCount,
+            adsThreshold = adsThreshold,
+            onIncrementClickCount = { incrementClickCount() },
+            onShowAds = { interstitialAd.showAd() },
+            onClickAction = {
+                resultBitmap?.let { saveImage(bitmap = it) }
+            }
+        )
+    }
     val onSaveImage = {
-        permissionsToRequest = getStoragePermission()
+        if (!isLoading && !isProcessing) {
+            val storagePermissions = getStoragePermission()
+            if (storagePermissions.all { context.checkSelfPermission(it) == PERMISSION_GRANTED }) {
+                triggerSaveImage()
+            } else {
+                permissionsToRequest = storagePermissions
+            }
+        }
     }
     val onOpenGallery = {
         navigateToSystemGallery(context)
@@ -337,15 +386,11 @@ internal fun QuickToolAiBackgroundRemovalScreen(
         onDismiss = { showSourceDialog = false },
         onClickPrimaryAction = {
             showSourceDialog = false
-            if (getCameraPermission().all { context.checkSelfPermission(it) == PERMISSION_GRANTED }) {
-                launchCamera()
-            } else {
-                permissionsToRequest = getCameraPermission()
-            }
+            onPickFromCamera()
         },
         onClickSecondaryAction = {
             showSourceDialog = false
-            imagePicker.launch(PickVisualMediaRequest(ImageOnly))
+            onPickFromGallery()
         }
     )
 
@@ -357,23 +402,13 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                 permissionsToRequest = emptyList()
                 when (current) {
                     getCameraPermission() -> launchCamera()
-                    getStoragePermission() -> {
-                        onClickWithAds(
-                            buttonClickCount = getButtonClickCount,
-                            adsThreshold = adsThreshold,
-                            onIncrementClickCount = { incrementClickCount() },
-                            onShowAds = { interstitialAd.showAd() },
-                            onClickAction = {
-                                resultBitmap?.let { saveImage(bitmap = it) }
-                            }
-                        )
-                    }
+                    getStoragePermission() -> triggerSaveImage()
                 }
             },
             onDenied = { isPermanentlyDeclined, retry ->
                 val current = permissionsToRequest
                 val cameraDenied = context.checkSelfPermission(CAMERA) != PERMISSION_GRANTED
-                    && current.contains(CAMERA)
+                        && current.contains(CAMERA)
 
                 MeverDeclinedPermissionDialog(
                     isPermissionsDeclined = isPermanentlyDeclined,
@@ -409,9 +444,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
 
     LaunchedEffect(saveImageState) {
         saveImageState.handleUiState(
-            onLoading = { isLoading = true },
             onSuccess = { result ->
-                isLoading = false
                 val location = result.location
                 val fileName = result.fileName
 
@@ -425,18 +458,14 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                         )
                     }
 
-                    GALLERY -> {
-                        if (isSaved.not()) {
-                            snackbarMessage = resources.getString(R.string.success_save_image)
-                        }
-                        isSaved = true
-                    }
+                    GALLERY -> isSaved = true
                 }
 
-                syncToGallery(context, fileName)
+                withContext(IO) {
+                    syncToGallery(context, fileName)
+                }
             },
             onFailed = { message ->
-                isLoading = false
                 Toast.makeText(
                     context,
                     message ?: resources.getString(R.string.failed_save_image),
@@ -482,7 +511,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                     HorizontalDivider(
                         modifier = Modifier.fillMaxWidth(),
                         thickness = Dp1,
-                        color = colors.blackWhite.copy(alpha = 0.08f)
+                        color = colors.blackWhite.copy(alpha = 0.12f)
                     )
                 }
                 CompositionLocalProvider(LocalOverscrollFactory provides null) {
@@ -495,14 +524,14 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                                 isVisible = showBottomFade
                             ),
                         state = listState,
-                        contentPadding = PaddingValues(bottom = Dp24)
+                        contentPadding = PaddingValues(bottom = if (imageUri != null) Dp120 else Dp24)
                     ) {
                         item {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(
-                                        top = Dp12,
+                                        top = Dp16,
                                         start = Dp24,
                                         end = Dp24,
                                         bottom = Dp20
@@ -521,7 +550,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                                 Text(
                                     text = stringResource(R.string.remove_bg_desc),
                                     style = typography.body2,
-                                    color = colors.grayLightGray
+                                    color = colors.grayMutedGray
                                 )
                             }
                         }
@@ -563,7 +592,10 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                                     onPreviewImage = onPreviewImage,
                                     onRemoveBackground = onRemoveBackground,
                                     onSaveImage = onSaveImage,
-                                    onOpenGallery = onOpenGallery,
+                                    onOpenGallery = {
+                                        onOpenGallery()
+                                        onClearImage()
+                                    },
                                     onClearImage = onClearImage
                                 )
                             }
@@ -581,23 +613,14 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                         onPickImage = onPickImage,
                         onRemoveBackground = onRemoveBackground,
                         onSaveImage = onSaveImage,
-                        onOpenGallery = onOpenGallery,
+                        onOpenGallery = {
+                            onOpenGallery()
+                            onClearImage()
+                        },
                         onClearImage = onClearImage
                     )
                 }
             }
-
-            MeverSnackbar(
-                modifier = Modifier
-                    .align(BottomCenter)
-                    .padding(start = Dp24, end = Dp24, bottom = Dp80)
-                    .navigationBarsPadding(),
-                message = snackbarMessage,
-                duration = Long,
-                actionMessage = stringResource(R.string.view),
-                onClickSnackbarAction = { navigateToSystemGallery(context) },
-                onClearSnackbar = { snackbarMessage = "" }
-            )
         }
     }
 }
@@ -624,7 +647,7 @@ private fun BgRemovalBottomDock(
         HorizontalDivider(
             modifier = Modifier.fillMaxWidth(),
             thickness = Dp1,
-            color = colors.blackWhite.copy(alpha = 0.08f)
+            color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.10f else 0.08f)
         )
         Box(
             modifier = Modifier
@@ -680,16 +703,20 @@ private fun PhoneBgRemovalLayout(
         )
 
         AnimatedVisibility(
-            visible = resultBitmap != null && !isLoading && !isSaved,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            visible = resultBitmap != null && !isSaved,
+            enter = fadeIn(tween(durationMillis = 220, easing = FastOutSlowInEasing)) +
+                    expandVertically(tween(durationMillis = 220, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(durationMillis = 180, easing = FastOutSlowInEasing)) +
+                    shrinkVertically(tween(durationMillis = 180, easing = FastOutSlowInEasing))
         ) {
             BackgroundSelectionCard(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(if (isLoading) 0.55f else 1f),
                 selectedBackground = selectedBackground,
-                onPickBackground = onPickBackground,
-                onSelectBackground = onSelectBackground,
-                onOpenColorPicker = onOpenColorPicker
+                onPickBackground = { if (!isLoading) onPickBackground() },
+                onSelectBackground = { if (!isLoading) onSelectBackground(it) },
+                onOpenColorPicker = { if (!isLoading) onOpenColorPicker() }
             )
         }
 
@@ -742,16 +769,20 @@ private fun TabletBgRemovalLayout(
             verticalArrangement = spacedBy(Dp18)
         ) {
             AnimatedVisibility(
-                visible = resultBitmap != null && !isLoading && !isSaved,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
+                visible = resultBitmap != null && !isSaved,
+                enter = fadeIn(tween(durationMillis = 220, easing = FastOutSlowInEasing)) +
+                        expandVertically(tween(durationMillis = 220, easing = FastOutSlowInEasing)),
+                exit = fadeOut(tween(durationMillis = 180, easing = FastOutSlowInEasing)) +
+                        shrinkVertically(tween(durationMillis = 180, easing = FastOutSlowInEasing))
             ) {
                 BackgroundSelectionCard(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (isLoading) 0.55f else 1f),
                     selectedBackground = selectedBackground,
-                    onPickBackground = onPickBackground,
-                    onSelectBackground = onSelectBackground,
-                    onOpenColorPicker = onOpenColorPicker
+                    onPickBackground = { if (!isLoading) onPickBackground() },
+                    onSelectBackground = { if (!isLoading) onSelectBackground(it) },
+                    onOpenColorPicker = { if (!isLoading) onOpenColorPicker() }
                 )
             }
             StatusSection(
@@ -789,142 +820,241 @@ private fun ImageStageCard(
     modifier: Modifier = Modifier
 ) {
     val isBusy = isProcessing || isLoading
-    val cornerRadius = Dp24
-    val cardShape = RoundedCornerShape(cornerRadius)
+    val accent = colors.alwaysPurple
 
-    Box(
+    if (imageUri == null) {
+        val cornerRadius = Dp24
+        val cardShape = RoundedCornerShape(cornerRadius)
+        val dropzoneAccent = colors.purpleSoftPurple
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            if (isDarkMode) colors.lightPurpleDarkPurple else colors.lightSoftPurpleDark,
+                            if (isDarkMode) colors.whiteDarkGray else dropzoneAccent.copy(alpha = 0.08f)
+                        )
+                    )
+                )
+                .onCustomClick(enabled = !isBusy) { onPickImage() },
+            contentAlignment = Center
+        ) {
+            DashedBorderOverlay(
+                modifier = Modifier.matchParentSize(),
+                cornerRadius = cornerRadius,
+                color = dropzoneAccent.copy(alpha = if (isDarkMode) 0.42f else 0.3f),
+                strokeWidth = Dp1 + Dp1 / 2
+            )
+            EmptyPickerContent()
+        }
+        return
+    }
+
+    val containerShape = RoundedCornerShape(Dp20)
+    var showOriginal by remember(imageUri, resultBitmap) { mutableStateOf(false) }
+    val showCutout = resultBitmap != null && !showOriginal
+    val cutoutAlpha by animateFloatAsState(
+        targetValue = if (showCutout) 1f else 0f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "cutout_compare_alpha"
+    )
+    val resultImageBitmap = remember(resultBitmap) {
+        resultBitmap?.takeIf { !it.isRecycled }?.asImageBitmap()
+    }
+    val checkerboardTileColor =
+        if (isDarkMode) MeverWhite.copy(alpha = 0.08f) else Color.Gray.copy(alpha = 0.13f)
+    val stageBgColor = when {
+        selectedBackground is QuickColor -> Color(selectedBackground.color)
+        selectedBackground is CustomColor -> Color(selectedBackground.color)
+        isDarkMode -> colors.whiteDark
+        else -> colors.whiteDarkGray
+    }
+
+    Column(
         modifier = modifier
-            .then(
-                if (imageUri == null) Modifier.fillMaxWidth()
-                else Modifier.aspectRatio(1f)
+            .fillMaxWidth()
+            .clip(containerShape)
+            .background(colors.whiteDarkGray)
+            .border(
+                width = Dp1,
+                color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.10f else 0.09f),
+                shape = containerShape
             )
-            .clip(cardShape)
-            .background(
-                when {
-                    imageUri == null -> colors.lightSoftPurpleDark
-                    selectedBackground is QuickColor -> Color(selectedBackground.color)
-                    selectedBackground is CustomColor -> Color(selectedBackground.color)
-                    else -> colors.whiteDarkGray
-                }
-            )
-            .drawBehind {
-                if (imageUri != null && selectedBackground is TransparentImage) {
-                    val sizePx = 18.dp.toPx()
-                    val columns = (size.width / sizePx).toInt() + 1
-                    val rows = (size.height / sizePx).toInt() + 1
-                    for (i in 0 until columns) {
-                        for (j in 0 until rows) {
-                            if ((i + j) % 2 == 0) {
-                                drawRect(
-                                    color = Color.Gray.copy(alpha = 0.12f),
-                                    topLeft = Offset(i * sizePx, j * sizePx),
-                                    size = Size(sizePx, sizePx)
-                                )
+    ) {
+        // Clean, unobstructed image preview area
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clipToBounds()
+                .background(stageBgColor)
+                .drawBehind {
+                    if (resultImageBitmap != null && selectedBackground is TransparentImage) {
+                        val sizePx = 16.dp.toPx()
+                        val columns = (size.width / sizePx).toInt() + 1
+                        val rows = (size.height / sizePx).toInt() + 1
+                        for (i in 0 until columns) {
+                            for (j in 0 until rows) {
+                                if ((i + j) % 2 == 0) {
+                                    drawRect(
+                                        color = checkerboardTileColor,
+                                        topLeft = Offset(i * sizePx, j * sizePx),
+                                        size = Size(sizePx, sizePx)
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
-            .then(
-                if (imageUri != null) {
-                    Modifier.border(
-                        width = Dp1,
-                        color = colors.blackWhite.copy(alpha = 0.08f),
-                        shape = cardShape
-                    )
-                } else Modifier
-            )
-            .onCustomClick(enabled = !isBusy) {
-                if (resultBitmap != null) onPreviewImage()
-                else if (imageUri == null) onPickImage()
-            },
-        contentAlignment = Center
-    ) {
-        if (imageUri == null) {
-            DashedBorderOverlay(
-                modifier = Modifier.matchParentSize(),
-                cornerRadius = cornerRadius,
-                color = colors.alwaysPurple.copy(alpha = 0.28f),
-                strokeWidth = Dp1 + Dp1 / 2
-            )
-            EmptyPickerContent()
-        } else {
-            if (selectedBackground is CustomImage) {
+                .onCustomClick(enabled = !isBusy && resultBitmap != null) {
+                    onPreviewImage()
+                },
+            contentAlignment = Center
+        ) {
+            if (resultImageBitmap != null && selectedBackground is CustomImage) {
                 MeverImage(
                     source = selectedBackground.uri,
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
-            if (resultBitmap != null) {
+            if (cutoutAlpha < 1f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = 1f - cutoutAlpha }
+                        .background(MeverBlack)
+                ) {
+                    MeverImage(
+                        source = imageUri,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .blur(radius = Dp10, edgeTreatment = BlurredEdgeTreatment.Rectangle)
+                            .alpha(0.55f)
+                    )
+                    MeverImage(
+                        source = imageUri,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
+            if (resultImageBitmap != null) {
                 Image(
-                    bitmap = resultBitmap.asImageBitmap(),
+                    bitmap = resultImageBitmap,
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                MeverImage(
-                    source = imageUri,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = if (showCutout) 1f else cutoutAlpha },
+                    contentScale = ContentScale.Fit
                 )
             }
 
-            if (!isBusy) {
-                Surface(
-                    modifier = Modifier
-                        .align(TopStart)
-                        .padding(Dp12),
-                    shape = CircleShape,
-                    color = MeverBlack.copy(alpha = 0.64f),
-                    onClick = onPickImage
-                ) {
+            if (isProcessing) {
+                ProcessingOverlay(modifier = Modifier.matchParentSize())
+            }
+        }
+
+        // Structured footer bar below the preview (matching MediaOptimizer & VideoToAudio)
+        if (!isProcessing) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(if (isLoading) 0.55f else 1f)
+                    .padding(horizontal = Dp16, vertical = Dp12),
+                horizontalArrangement = SpaceBetween,
+                verticalAlignment = CenterVertically
+            ) {
+                if (resultBitmap != null) {
                     Row(
-                        modifier = Modifier.padding(horizontal = Dp12, vertical = Dp6),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(
+                                if (showOriginal) accent else colors.lightPurpleDarkPurple
+                            )
+                            .border(
+                                width = Dp1,
+                                color = if (showOriginal) accent
+                                else colors.purpleSoftPurple.copy(alpha = if (isDarkMode) 0.34f else 0.22f),
+                                shape = CircleShape
+                            )
+                            .onCustomClick(enabled = !isLoading) { showOriginal = !showOriginal }
+                            .padding(horizontal = Dp12, vertical = Dp6),
+                        verticalAlignment = CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.original_label),
+                            style = typography.labelBold2,
+                            color = if (showOriginal) colors.alwaysWhiteBlack else colors.purpleSoftPurple
+                        )
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.original_label),
+                        style = typography.bodyBold2,
+                        color = colors.blackWhite
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = spacedBy(Dp8),
+                    verticalAlignment = CenterVertically
+                ) {
+                    if (resultBitmap != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(Dp32)
+                                .clip(CircleShape)
+                                .background(colors.lightPurpleDarkPurple)
+                                .border(
+                                    width = Dp1,
+                                    color = colors.purpleSoftPurple.copy(alpha = if (isDarkMode) 0.34f else 0.22f),
+                                    shape = CircleShape
+                                )
+                                .onCustomClick(enabled = !isLoading) { onPreviewImage() },
+                            contentAlignment = Center
+                        ) {
+                            Icon(
+                                modifier = Modifier.size(Dp16),
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_fullscreen),
+                                tint = colors.purpleSoftPurple,
+                                contentDescription = stringResource(R.string.preview)
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(colors.lightPurpleDarkPurple)
+                            .border(
+                                width = Dp1,
+                                color = colors.purpleSoftPurple.copy(alpha = if (isDarkMode) 0.34f else 0.22f),
+                                shape = CircleShape
+                            )
+                            .onCustomClick(enabled = !isLoading) { onPickImage() }
+                            .padding(horizontal = Dp12, vertical = Dp6),
                         horizontalArrangement = spacedBy(Dp6),
                         verticalAlignment = CenterVertically
                     ) {
                         Icon(
                             modifier = Modifier.size(Dp14),
                             painter = painterResource(R.drawable.ic_refresh),
-                            tint = MeverWhite,
+                            tint = colors.purpleSoftPurple,
                             contentDescription = null
                         )
                         Text(
                             text = stringResource(R.string.change_video),
                             style = typography.labelBold2,
-                            color = MeverWhite
+                            color = colors.purpleSoftPurple
                         )
                     }
                 }
-
-                if (resultBitmap != null) {
-                    Surface(
-                        modifier = Modifier
-                            .align(TopEnd)
-                            .padding(Dp12),
-                        shape = CircleShape,
-                        color = MeverBlack.copy(alpha = 0.64f),
-                        onClick = onPreviewImage
-                    ) {
-                        Box(
-                            modifier = Modifier.size(Dp32),
-                            contentAlignment = Center
-                        ) {
-                            Icon(
-                                modifier = Modifier.size(Dp18),
-                                imageVector = ImageVector.vectorResource(R.drawable.ic_fullscreen),
-                                tint = MeverWhite,
-                                contentDescription = stringResource(R.string.preview)
-                            )
-                        }
-                    }
-                }
             }
-        }
-
-        if (isProcessing) {
-            ProcessingOverlay(modifier = Modifier.matchParentSize())
         }
     }
 }
@@ -952,31 +1082,45 @@ private fun DashedBorderOverlay(
 @Composable
 private fun EmptyPickerContent() {
     val accentColor = colors.alwaysPurple
+    val outerHalo = accentColor.copy(alpha = if (isDarkMode) 0.14f else 0.08f)
+    val innerHalo = accentColor.copy(alpha = if (isDarkMode) 0.24f else 0.14f)
+    val infiniteTransition = rememberInfiniteTransition(label = "bg_empty_pulse")
+    val haloScale = infiniteTransition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "halo_scale"
+    )
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Dp24, vertical = Dp32),
+            .padding(horizontal = Dp24, vertical = Dp28),
         horizontalAlignment = CenterHorizontally,
         verticalArrangement = ArrangementCenter
     ) {
         Box(
-            modifier = Modifier.size(112.dp),
+            modifier = Modifier
+                .size(112.dp)
+                .drawBehind {
+                    val scale = haloScale.value
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    drawCircle(
+                        color = outerHalo,
+                        radius = (size.minDimension / 2f) * scale,
+                        center = center
+                    )
+                    drawCircle(
+                        color = innerHalo,
+                        radius = (size.minDimension * 0.38f) * (0.98f + (scale - 0.94f) * 0.5f),
+                        center = center
+                    )
+                },
             contentAlignment = Center
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val center = Offset(size.width / 2f, size.height / 2f)
-                drawCircle(
-                    color = accentColor.copy(alpha = 0.08f),
-                    radius = size.minDimension / 2f,
-                    center = center
-                )
-                drawCircle(
-                    color = accentColor.copy(alpha = 0.14f),
-                    radius = size.minDimension * 0.39f,
-                    center = center
-                )
-            }
             Box(
                 modifier = Modifier
                     .size(Dp64)
@@ -1003,30 +1147,96 @@ private fun EmptyPickerContent() {
         Text(
             text = stringResource(R.string.supported_format),
             style = typography.body3,
-            color = colors.grayLightGray,
+            color = colors.grayMutedGray,
             textAlign = TextAlign.Center
         )
+        Spacer(modifier = Modifier.height(Dp16))
+        Row(
+            horizontalArrangement = spacedBy(Dp8),
+            verticalAlignment = CenterVertically
+        ) {
+            listOf("PNG", "JPG", "WEBP").forEach { format ->
+                Surface(
+                    shape = CircleShape,
+                    color = if (isDarkMode) colors.whiteDark.copy(alpha = 0.65f) else colors.whiteDarkGray,
+                    border = BorderStroke(
+                        Dp1,
+                        colors.blackWhite.copy(alpha = if (isDarkMode) 0.14f else 0.09f)
+                    )
+                ) {
+                    Text(
+                        modifier = Modifier.padding(horizontal = Dp12, vertical = Dp4),
+                        text = format,
+                        style = typography.labelBold3,
+                        color = colors.blackWhite.copy(alpha = 0.8f)
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun ProcessingOverlay(modifier: Modifier = Modifier) {
+    val accentColor = colors.alwaysPurple
+    val trailStrong = accentColor.copy(alpha = 0.28f)
+    val trailSoft = accentColor.copy(alpha = 0.05f)
+    val beamLineColor = MeverWhite.copy(alpha = 0.9f)
+    val infiniteTransition = rememberInfiniteTransition(label = "ai_scan_beam")
+    val scanProgress = infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "scan_y"
+    )
+
     Box(
-        modifier = modifier.background(MeverBlack.copy(alpha = 0.62f)),
+        modifier = modifier
+            .background(MeverBlack.copy(alpha = 0.56f))
+            .drawBehind {
+                val beamY = size.height * scanProgress.value
+                val trailHeight = size.height * 0.22f
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            trailStrong,
+                            trailSoft,
+                            Color.Transparent
+                        ),
+                        startY = (beamY - trailHeight).coerceAtLeast(0f),
+                        endY = (beamY + trailHeight).coerceAtMost(size.height)
+                    )
+                )
+                drawLine(
+                    color = beamLineColor,
+                    start = Offset(0f, beamY),
+                    end = Offset(size.width, beamY),
+                    strokeWidth = 2.dp.toPx()
+                )
+            },
         contentAlignment = Center
     ) {
         Surface(
-            shape = RoundedCornerShape(Dp20),
-            color = MeverBlack.copy(alpha = 0.82f)
+            shape = CircleShape,
+            color = MeverBlack.copy(alpha = 0.84f),
+            border = BorderStroke(
+                Dp1,
+                MeverWhite.copy(alpha = 0.16f)
+            )
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = Dp20, vertical = Dp14),
+                modifier = Modifier.padding(horizontal = Dp20, vertical = Dp12),
                 horizontalArrangement = spacedBy(Dp12),
                 verticalAlignment = CenterVertically
             ) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(Dp20),
-                    color = MeverWhite,
+                    modifier = Modifier.size(Dp18),
+                    color = accentColor,
+                    trackColor = MeverWhite.copy(alpha = 0.2f),
                     strokeWidth = Dp2,
                     strokeCap = Round
                 )
@@ -1054,13 +1264,16 @@ private fun BackgroundSelectionCard(
         else -> null
     }
 
+    val swatchCheckerboardTile =
+        if (isDarkMode) MeverWhite.copy(alpha = 0.16f) else Color.Gray.copy(alpha = 0.3f)
+
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(Dp24))
             .background(colors.whiteDarkGray)
             .border(
                 width = Dp1,
-                color = colors.blackWhite.copy(alpha = 0.08f),
+                color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.10f else 0.08f),
                 shape = RoundedCornerShape(Dp24)
             )
             .padding(vertical = Dp16),
@@ -1081,13 +1294,13 @@ private fun BackgroundSelectionCard(
             if (activeHex != null) {
                 Surface(
                     shape = RoundedCornerShape(Dp8),
-                    color = colors.lightSoftPurpleDark
+                    color = colors.lightSoftPurpleDarkPurple
                 ) {
                     Text(
                         modifier = Modifier.padding(horizontal = Dp8, vertical = Dp4),
                         text = activeHex,
                         style = typography.labelBold3.copy(fontFamily = FontFamily.Monospace),
-                        color = colors.alwaysPurple
+                        color = colors.purpleSoftPurple
                     )
                 }
             }
@@ -1107,6 +1320,7 @@ private fun BackgroundSelectionCard(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .background(if (isDarkMode) colors.whiteDark else MeverTransparent)
                             .drawBehind {
                                 val sizePx = 6.dp.toPx()
                                 val columns = (size.width / sizePx).toInt() + 1
@@ -1115,7 +1329,7 @@ private fun BackgroundSelectionCard(
                                     for (j in 0 until rows) {
                                         if ((i + j) % 2 == 0) {
                                             drawRect(
-                                                color = Color.Gray.copy(alpha = 0.3f),
+                                                color = swatchCheckerboardTile,
                                                 topLeft = Offset(i * sizePx, j * sizePx),
                                                 size = Size(sizePx, sizePx)
                                             )
@@ -1148,7 +1362,7 @@ private fun BackgroundSelectionCard(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(colors.lightSoftPurpleDark),
+                                .background(colors.lightSoftPurpleDarkPurple),
                             contentAlignment = Center
                         ) {
                             Image(
@@ -1182,8 +1396,8 @@ private fun BackgroundSelectionCard(
                 }
                 BackgroundOption(
                     isSelected = selectedBackground is CustomColor
-                        || (selectedBackground is QuickColor
-                        && selectedBackground.color !in QUICK_BACKGROUND_COLORS),
+                            || (selectedBackground is QuickColor
+                            && selectedBackground.color !in QUICK_BACKGROUND_COLORS),
                     onClick = onOpenColorPicker
                 ) {
                     Box(
@@ -1226,22 +1440,38 @@ private fun BackgroundOption(
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) colors.purpleSoftPurple else colors.blackWhite.copy(alpha = 0.14f),
+        animationSpec = tween(180),
+        label = "swatch_border_color"
+    )
+    val innerPadding by animateDpAsState(
+        targetValue = if (isSelected) Dp3 else 0.dp,
+        animationSpec = tween(180),
+        label = "swatch_inner_padding"
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (isSelected) Dp2 else Dp1,
+        animationSpec = tween(180),
+        label = "swatch_border_width"
+    )
+
     Box(
         modifier = Modifier
-            .size(Dp48)
-            .clip(RoundedCornerShape(Dp14))
+            .size(Dp52)
+            .clip(RoundedCornerShape(Dp16))
             .border(
-                width = if (isSelected) Dp2 else Dp1,
-                color = if (isSelected) colors.alwaysPurple else colors.blackWhite.copy(alpha = 0.16f),
-                shape = RoundedCornerShape(Dp14)
+                width = borderWidth,
+                color = borderColor,
+                shape = RoundedCornerShape(Dp16)
             )
-            .padding(if (isSelected) Dp2 else 0.dp)
+            .padding(innerPadding)
             .onCustomClick { onClick() }
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(if (isSelected) Dp12 else Dp14))
+                .clip(RoundedCornerShape(if (isSelected) Dp12 else Dp16))
         ) {
             content()
         }
@@ -1260,8 +1490,12 @@ private fun StatusSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(Dp16))
-                .background(colors.lightRedDarkGray)
-                .border(Dp1, MeverRed.copy(alpha = 0.22f), RoundedCornerShape(Dp16))
+                .background(colors.lightRedDarkRed)
+                .border(
+                    Dp1,
+                    colors.redSoftRed.copy(alpha = if (isDarkMode) 0.35f else 0.22f),
+                    RoundedCornerShape(Dp16)
+                )
                 .padding(Dp16),
             horizontalArrangement = spacedBy(Dp12),
             verticalAlignment = CenterVertically
@@ -1269,7 +1503,7 @@ private fun StatusSection(
             Icon(
                 modifier = Modifier.size(Dp20),
                 painter = painterResource(R.drawable.ic_report),
-                tint = MeverRed,
+                tint = colors.redSoftRed,
                 contentDescription = null
             )
             Text(
@@ -1279,10 +1513,11 @@ private fun StatusSection(
                 color = colors.blackWhite
             )
         }
+    } else if (imageUri == null) {
+        BgRemovalIdleStepsCard()
     } else {
         val text = when {
             isProcessing -> stringResource(R.string.hint_generating)
-            imageUri == null -> stringResource(R.string.hint_mlkit)
             resultBitmap == null -> stringResource(R.string.hint_ready)
             else -> stringResource(R.string.hint_success)
         }
@@ -1291,7 +1526,17 @@ private fun StatusSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Dp4),
+                .clip(RoundedCornerShape(Dp16))
+                .background(
+                    if (isSuccess) colors.lightPurpleDarkPurple else colors.lightSoftPurpleDarkPurple
+                )
+                .border(
+                    width = Dp1,
+                    color = if (isSuccess) colors.purpleSoftPurple.copy(alpha = if (isDarkMode) 0.34f else 0.24f)
+                    else colors.purpleSoftPurple.copy(alpha = if (isDarkMode) 0.24f else 0.16f),
+                    shape = RoundedCornerShape(Dp16)
+                )
+                .padding(horizontal = Dp14, vertical = Dp12),
             horizontalArrangement = spacedBy(Dp10),
             verticalAlignment = CenterVertically
         ) {
@@ -1300,17 +1545,84 @@ private fun StatusSection(
             } else {
                 Box(
                     modifier = Modifier
-                        .size(Dp6)
+                        .size(Dp8)
                         .clip(CircleShape)
-                        .background(colors.alwaysGray.copy(alpha = 0.6f))
+                        .background(colors.purpleSoftPurple.copy(alpha = if (isProcessing) 1f else 0.85f))
                 )
             }
             Text(
                 modifier = Modifier.weight(1f),
                 text = text,
                 style = typography.body3,
-                color = if (isSuccess) colors.blackWhite else colors.grayLightGray
+                color = if (isSuccess) colors.blackWhite else colors.blackWhite.copy(alpha = 0.78f)
             )
+        }
+    }
+}
+
+@Composable
+private fun BgRemovalIdleStepsCard() {
+    val accent = colors.purpleSoftPurple
+    val steps = listOf(
+        stringResource(R.string.choose_source) to stringResource(R.string.hint_mlkit),
+        stringResource(R.string.remove_bg) to stringResource(R.string.hint_generating),
+        stringResource(R.string.change_bg) to stringResource(R.string.save_png)
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Dp20))
+            .background(colors.whiteDarkGray)
+            .border(
+                width = Dp1,
+                color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.10f else 0.08f),
+                shape = RoundedCornerShape(Dp20)
+            )
+            .padding(Dp16),
+        verticalArrangement = spacedBy(Dp12)
+    ) {
+        steps.forEachIndexed { index, (title, subtitle) ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = spacedBy(Dp12),
+                verticalAlignment = CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(Dp28)
+                        .clip(CircleShape)
+                        .background(colors.lightSoftPurpleDarkPurple),
+                    contentAlignment = Center
+                ) {
+                    Text(
+                        text = "${index + 1}",
+                        style = typography.labelBold2,
+                        color = accent
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = spacedBy(Dp2)
+                ) {
+                    Text(
+                        text = title,
+                        style = typography.bodyBold3,
+                        color = colors.blackWhite
+                    )
+                    Text(
+                        text = subtitle,
+                        style = typography.label2,
+                        color = colors.grayMutedGray
+                    )
+                }
+            }
+            if (index < steps.lastIndex) {
+                HorizontalDivider(
+                    thickness = Dp1,
+                    color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.08f else 0.06f)
+                )
+            }
         }
     }
 }
@@ -1324,26 +1636,32 @@ private fun SuccessCheckBadge(size: Dp) {
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
-            .background(bgColor),
-        contentAlignment = Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val path = Path().apply {
-                moveTo(this@Canvas.size.width * 0.28f, this@Canvas.size.height * 0.52f)
-                lineTo(this@Canvas.size.width * 0.44f, this@Canvas.size.height * 0.68f)
-                lineTo(this@Canvas.size.width * 0.74f, this@Canvas.size.height * 0.35f)
-            }
-            drawPath(
-                path = path,
-                color = checkColor,
-                style = Stroke(
-                    width = this@Canvas.size.minDimension * 0.12f,
+            .background(bgColor)
+            .drawWithCache {
+                val path = Path().apply {
+                    moveTo(
+                        this@drawWithCache.size.width * 0.28f,
+                        this@drawWithCache.size.height * 0.52f
+                    )
+                    lineTo(
+                        this@drawWithCache.size.width * 0.44f,
+                        this@drawWithCache.size.height * 0.68f
+                    )
+                    lineTo(
+                        this@drawWithCache.size.width * 0.74f,
+                        this@drawWithCache.size.height * 0.35f
+                    )
+                }
+                val stroke = Stroke(
+                    width = this@drawWithCache.size.minDimension * 0.12f,
                     cap = Round,
                     join = StrokeJoin.Round
                 )
-            )
-        }
-    }
+                onDrawBehind {
+                    drawPath(path = path, color = checkColor, style = stroke)
+                }
+            }
+    )
 }
 
 @Composable
@@ -1394,8 +1712,8 @@ private fun ActionButtons(
                     .height(Dp52),
                 title = stringResource(R.string.clear),
                 buttonType = Outlined(
-                    borderColor = colors.alwaysPurple,
-                    contentColor = colors.alwaysPurple
+                    borderColor = colors.purpleSoftPurple,
+                    contentColor = colors.purpleSoftPurple
                 ),
                 onClick = onClearImage
             )
@@ -1442,12 +1760,16 @@ private fun ColorPickerDialog(
                             .size(Dp64)
                             .clip(CircleShape)
                             .background(color)
-                            .border(Dp1, colors.blackWhite.copy(alpha = 0.1f), CircleShape)
+                            .border(
+                                Dp1,
+                                colors.blackWhite.copy(alpha = if (isDarkMode) 0.18f else 0.1f),
+                                CircleShape
+                            )
                     )
                     Surface(
                         onClick = { onCopyHex(hex) },
                         shape = RoundedCornerShape(Dp12),
-                        color = colors.blackWhite.copy(alpha = 0.05f)
+                        color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.10f else 0.05f)
                     ) {
                         Text(
                             modifier = Modifier.padding(horizontal = Dp12, vertical = Dp4),
@@ -1518,7 +1840,7 @@ private fun ColorSliderRow(
             Text(
                 text = valueText,
                 style = typography.body3,
-                color = colors.grayLightGray
+                color = colors.grayMutedGray
             )
         }
         val sliderState = remember(value) {

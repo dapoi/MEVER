@@ -14,6 +14,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalOverscrollFactory
@@ -61,14 +62,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment.Companion.BottomCenter
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Alignment.Companion.CenterStart
 import androidx.compose.ui.Alignment.Companion.CenterVertically
-import androidx.compose.ui.Alignment.Companion.TopEnd
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -108,6 +109,7 @@ import com.dapascript.mever.core.common.ui.component.rememberInterstitialAd
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp10
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp120
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp14
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp18
@@ -125,8 +127,8 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp6
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.MeverBlack
-import com.dapascript.mever.core.common.ui.theme.MeverRed
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
+import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.isDarkMode
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
 import com.dapascript.mever.core.common.ui.theme.MeverWhite
 import com.dapascript.mever.core.common.ui.theme.TextDimens.Sp32
@@ -284,14 +286,22 @@ private fun VideoToAudioBody(
         }
     }
 
+    LaunchedEffect(uiState.conversionState::class, uiState.selectedVideo?.uri) {
+        if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
+            listState.animateScrollToItem(0)
+        }
+    }
+
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }
             .distinctUntilChanged()
             .filter { !it }
             .collect {
                 if (listState.firstVisibleItemIndex == 0) {
+                    val headerSize = listState.layoutInfo.visibleItemsInfo
+                        .firstOrNull { it.index == 0 }?.size ?: 0
                     val offset = listState.firstVisibleItemScrollOffset
-                    if (offset in 1..100) {
+                    if (headerSize > 0 && offset in 1 until headerSize) {
                         val target = if (offset < 50) 0 else 1
                         listState.animateScrollToItem(target)
                     }
@@ -310,7 +320,7 @@ private fun VideoToAudioBody(
                 HorizontalDivider(
                     modifier = Modifier.fillMaxWidth(),
                     thickness = Dp1,
-                    color = colors.blackWhite.copy(alpha = 0.08f)
+                    color = colors.blackWhite.copy(alpha = 0.12f)
                 )
             }
             CompositionLocalProvider(LocalOverscrollFactory provides null) {
@@ -323,14 +333,14 @@ private fun VideoToAudioBody(
                             isVisible = showBottomFade
                         ),
                     state = listState,
-                    contentPadding = PaddingValues(bottom = Dp24)
+                    contentPadding = PaddingValues(bottom = uiState.getBottomPadding())
                 ) {
                     item {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
-                                    top = Dp12,
+                                    top = Dp16,
                                     start = Dp24,
                                     end = Dp24,
                                     bottom = Dp20
@@ -349,7 +359,7 @@ private fun VideoToAudioBody(
                             Text(
                                 text = stringResource(R.string.audio_extractor_desc),
                                 style = typography.body2,
-                                color = colors.grayLightGray
+                                color = colors.grayMutedGray
                             )
                         }
                     }
@@ -424,7 +434,7 @@ private fun BottomActionDock(
         HorizontalDivider(
             modifier = Modifier.fillMaxWidth(),
             thickness = Dp1,
-            color = colors.blackWhite.copy(alpha = 0.08f)
+            color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.10f else 0.08f)
         )
         Box(
             modifier = Modifier
@@ -528,38 +538,87 @@ private fun VideoStageCard(
     modifier: Modifier = Modifier
 ) {
     val isBusy = isInspecting || conversionState is Converting
-    val cornerRadius = Dp24
-    val cardShape = RoundedCornerShape(cornerRadius)
+    val isSuccess = conversionState is Success
+    val accent = colors.purpleSoftPurple
 
-    Box(
-        modifier = modifier
-            .then(
-                if (video == null) Modifier.fillMaxWidth()
-                else Modifier.aspectRatio(16f / 9f)
-            )
-            .clip(cardShape)
-            .background(if (video == null) colors.lightSoftPurpleDark else MeverBlack)
-            .then(
-                if (video != null) {
-                    Modifier.border(
-                        width = Dp1,
-                        color = colors.blackWhite.copy(alpha = 0.08f),
-                        shape = cardShape
+    if (video == null) {
+        val cornerRadius = Dp24
+        val cardShape = RoundedCornerShape(cornerRadius)
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            if (isDarkMode) colors.lightPurpleDarkPurple else colors.lightSoftPurpleDark,
+                            if (isDarkMode) colors.whiteDarkGray else accent.copy(alpha = 0.08f)
+                        )
                     )
-                } else Modifier
-            )
-            .onCustomClick(enabled = !isBusy && video == null) { onPickVideo() },
-        contentAlignment = Center
-    ) {
-        if (video == null) {
+                )
+                .onCustomClick(enabled = !isBusy) { onPickVideo() },
+            contentAlignment = Center
+        ) {
             DashedBorderOverlay(
                 modifier = Modifier.matchParentSize(),
                 cornerRadius = cornerRadius,
-                color = colors.alwaysPurple.copy(alpha = 0.28f),
+                color = accent.copy(alpha = if (isDarkMode) 0.42f else 0.3f),
                 strokeWidth = Dp1 + Dp1 / 2
             )
             EmptyDropzoneContent()
-        } else {
+            if (isInspecting) {
+                InspectingOverlay(
+                    modifier = Modifier.matchParentSize(),
+                    text = stringResource(R.string.inspecting_video)
+                )
+            }
+        }
+        return
+    }
+
+    val containerShape = RoundedCornerShape(Dp20)
+    val meaningfulName = remember(video.fileName) { isMeaningfulFileName(video.fileName) }
+    val primaryTitle = when {
+        meaningfulName -> video.fileName
+        video.durationMs > 0L -> "${stringResource(R.string.media_type_video)} • ${
+            convertToTimeFormat(video.durationMs)
+        }"
+
+        else -> stringResource(R.string.media_type_video)
+    }
+    val metaSummary = remember(meaningfulName, video.durationMs, video.fileSizeBytes, video.audioFormatLabel) {
+        buildList {
+            if (meaningfulName && video.durationMs > 0L) {
+                add(convertToTimeFormat(video.durationMs))
+            }
+            if (video.fileSizeBytes > 0L) {
+                add(formatFileSize(video.fileSizeBytes))
+            }
+            if (video.audioFormatLabel.isNotBlank()) {
+                add(video.audioFormatLabel)
+            }
+        }.joinToString(" • ")
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(containerShape)
+            .background(colors.whiteDarkGray)
+            .border(
+                width = Dp1,
+                color = colors.blackWhite.copy(alpha = 0.09f),
+                shape = containerShape
+            )
+    ) {
+        // Clean, unobstructed 16:9 video preview area
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .background(MeverBlack),
+            contentAlignment = Center
+        ) {
             val thumbnail = video.thumbnail
             if (thumbnail != null && !thumbnail.isRecycled) {
                 Image(
@@ -575,7 +634,7 @@ private fun VideoStageCard(
                         .background(
                             Brush.linearGradient(
                                 colors = listOf(
-                                    colors.alwaysPurple.copy(alpha = 0.25f),
+                                    accent.copy(alpha = 0.25f),
                                     MeverBlack
                                 )
                             )
@@ -593,90 +652,81 @@ private fun VideoStageCard(
                 }
             }
 
-            if (!isBusy) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(104.dp)
-                        .align(BottomCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    MeverBlack.copy(alpha = 0.45f),
-                                    MeverBlack.copy(alpha = 0.86f)
-                                )
-                            )
-                        )
+            if (isInspecting) {
+                InspectingOverlay(
+                    modifier = Modifier.matchParentSize(),
+                    text = stringResource(R.string.inspecting_video)
                 )
+            } else if (conversionState is Converting) {
+                ConvertingOverlay(
+                    modifier = Modifier.matchParentSize(),
+                    progress = conversionState.progress
+                )
+            }
+        }
 
-                Surface(
+        // Structured metadata & Change action footer (matching MediaOptimizer)
+        if (!isSuccess) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dp16, vertical = Dp12),
+                horizontalArrangement = SpaceBetween,
+                verticalAlignment = CenterVertically
+            ) {
+                Column(
                     modifier = Modifier
-                        .align(TopEnd)
-                        .padding(Dp12),
-                    shape = CircleShape,
-                    color = MeverBlack.copy(alpha = 0.64f),
-                    onClick = onPickVideo
+                        .weight(1f)
+                        .padding(end = Dp12),
+                    verticalArrangement = spacedBy(Dp2)
                 ) {
+                    Text(
+                        text = primaryTitle,
+                        style = typography.bodyBold2,
+                        color = colors.blackWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (metaSummary.isNotEmpty()) {
+                        Text(
+                            text = metaSummary,
+                            style = typography.label3,
+                            color = if (video.hasAudioTrack) colors.grayMutedGray else colors.redSoftRed,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (!isBusy) {
                     Row(
-                        modifier = Modifier.padding(horizontal = Dp12, vertical = Dp6),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(colors.lightPurpleDarkPurple)
+                            .border(
+                                width = Dp1,
+                                color = colors.purpleSoftPurple.copy(alpha = if (isDarkMode) 0.34f else 0.22f),
+                                shape = CircleShape
+                            )
+                            .onCustomClick { onPickVideo() }
+                            .padding(horizontal = Dp12, vertical = Dp6),
                         horizontalArrangement = spacedBy(Dp6),
                         verticalAlignment = CenterVertically
                     ) {
                         Icon(
                             modifier = Modifier.size(Dp14),
                             painter = painterResource(R.drawable.ic_refresh),
-                            tint = MeverWhite,
+                            tint = colors.purpleSoftPurple,
                             contentDescription = null
                         )
                         Text(
                             text = stringResource(R.string.change_video),
                             style = typography.labelBold2,
-                            color = MeverWhite
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier
-                        .align(BottomCenter)
-                        .fillMaxWidth()
-                        .padding(Dp14),
-                    verticalArrangement = spacedBy(Dp8)
-                ) {
-                    Text(
-                        text = video.fileName,
-                        style = typography.bodyBold2,
-                        color = MeverWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Row(
-                        horizontalArrangement = spacedBy(Dp8),
-                        verticalAlignment = CenterVertically
-                    ) {
-                        if (video.durationMs > 0L) {
-                            StageBadge(text = convertToTimeFormat(video.durationMs))
-                        }
-                        StageBadge(
-                            text = video.audioFormatLabel,
-                            isError = !video.hasAudioTrack
+                            color = colors.purpleSoftPurple
                         )
                     }
                 }
             }
-        }
-
-        if (isInspecting) {
-            InspectingOverlay(
-                modifier = Modifier.matchParentSize(),
-                text = stringResource(R.string.inspecting_video)
-            )
-        } else if (conversionState is Converting) {
-            ConvertingOverlay(
-                modifier = Modifier.matchParentSize(),
-                progress = conversionState.progress
-            )
         }
     }
 }
@@ -706,31 +756,45 @@ private fun DashedBorderOverlay(
 @Composable
 private fun EmptyDropzoneContent() {
     val accentColor = colors.alwaysPurple
+    val outerHalo = accentColor.copy(alpha = if (isDarkMode) 0.14f else 0.08f)
+    val innerHalo = accentColor.copy(alpha = if (isDarkMode) 0.24f else 0.14f)
+    val infiniteTransition = rememberInfiniteTransition(label = "audio_empty_pulse")
+    val haloScale = infiniteTransition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "halo_scale"
+    )
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Dp24, vertical = Dp32),
+            .padding(horizontal = Dp24, vertical = Dp28),
         horizontalAlignment = CenterHorizontally,
         verticalArrangement = ArrangementCenter
     ) {
         Box(
-            modifier = Modifier.size(112.dp),
+            modifier = Modifier
+                .size(112.dp)
+                .drawBehind {
+                    val scale = haloScale.value
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    drawCircle(
+                        color = outerHalo,
+                        radius = (size.minDimension / 2f) * scale,
+                        center = center
+                    )
+                    drawCircle(
+                        color = innerHalo,
+                        radius = (size.minDimension * 0.38f) * (0.98f + (scale - 0.94f) * 0.5f),
+                        center = center
+                    )
+                },
             contentAlignment = Center
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val center = Offset(size.width / 2f, size.height / 2f)
-                drawCircle(
-                    color = accentColor.copy(alpha = 0.08f),
-                    radius = size.minDimension / 2f,
-                    center = center
-                )
-                drawCircle(
-                    color = accentColor.copy(alpha = 0.14f),
-                    radius = size.minDimension * 0.39f,
-                    center = center
-                )
-            }
             Box(
                 modifier = Modifier
                     .size(Dp64)
@@ -757,53 +821,31 @@ private fun EmptyDropzoneContent() {
         Text(
             text = stringResource(R.string.video_to_mp3_hint_idle),
             style = typography.body3,
-            color = colors.grayLightGray,
+            color = colors.grayMutedGray,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(modifier = Modifier.height(Dp16))
+        Spacer(modifier = Modifier.height(Dp18))
         FlowRow(
             horizontalArrangement = spacedBy(Dp8, CenterHorizontally),
             verticalArrangement = spacedBy(Dp8)
         ) {
             SUPPORTED_FORMATS.forEach { format ->
                 Surface(
-                    shape = RoundedCornerShape(Dp10),
-                    color = colors.whiteDarkGray,
-                    modifier = Modifier.border(
-                        width = Dp1,
-                        color = colors.blackWhite.copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(Dp10)
-                    )
+                    shape = CircleShape,
+                    color = if (isDarkMode) colors.whiteDark.copy(alpha = 0.65f) else colors.whiteDarkGray,
+                    border = BorderStroke(Dp1, colors.blackWhite.copy(alpha = if (isDarkMode) 0.14f else 0.09f))
                 ) {
                     Text(
-                        modifier = Modifier.padding(horizontal = Dp10, vertical = Dp4),
+                        modifier = Modifier.padding(horizontal = Dp12, vertical = Dp4),
                         text = format,
                         style = typography.labelBold3,
-                        color = colors.blackWhite.copy(alpha = 0.78f)
+                        color = colors.blackWhite.copy(alpha = 0.8f)
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun StageBadge(
-    text: String,
-    isError: Boolean = false
-) {
-    Surface(
-        shape = RoundedCornerShape(Dp8),
-        color = if (isError) MeverRed.copy(alpha = 0.92f) else MeverWhite.copy(alpha = 0.18f)
-    ) {
-        Text(
-            modifier = Modifier.padding(horizontal = Dp8, vertical = Dp4),
-            text = text,
-            style = typography.labelBold3,
-            color = MeverWhite
-        )
     }
 }
 
@@ -926,7 +968,8 @@ private fun AnimatedEqualizerBars(
             Box(
                 modifier = Modifier
                     .width(Dp3)
-                    .height(Dp24 * scaleState.value)
+                    .height(Dp24)
+                    .graphicsLayer { scaleY = scaleState.value }
                     .clip(CircleShape)
                     .background(barColor)
             )
@@ -960,9 +1003,7 @@ private fun VideoToAudioStageDetails(
                     if (!errorMessage.isNullOrBlank()) {
                         ErrorBannerCard(message = errorMessage)
                     } else {
-                        OutputDestinationNote(
-                            text = stringResource(R.string.video_to_mp3_hint_ready)
-                        )
+                        VideoToAudioIdleStepsCard()
                     }
                 }
 
@@ -997,6 +1038,73 @@ private fun VideoToAudioStageDetails(
 private enum class StageView { IDLE, READY, SUCCESS }
 
 @Composable
+private fun VideoToAudioIdleStepsCard() {
+    val accent = colors.purpleSoftPurple
+    val steps = listOf(
+        stringResource(R.string.select_video) to stringResource(R.string.pick_video_supported),
+        stringResource(R.string.output_file_name) to stringResource(R.string.output_file_name_hint),
+        stringResource(R.string.convert_to_audio) to stringResource(R.string.video_to_mp3_hint_ready)
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Dp20))
+            .background(colors.whiteDarkGray)
+            .border(
+                width = Dp1,
+                color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.10f else 0.08f),
+                shape = RoundedCornerShape(Dp20)
+            )
+            .padding(Dp16),
+        verticalArrangement = spacedBy(Dp12)
+    ) {
+        steps.forEachIndexed { index, (title, subtitle) ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = spacedBy(Dp12),
+                verticalAlignment = CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(Dp28)
+                        .clip(CircleShape)
+                        .background(colors.lightSoftPurpleDarkPurple),
+                    contentAlignment = Center
+                ) {
+                    Text(
+                        text = "${index + 1}",
+                        style = typography.labelBold2,
+                        color = accent
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = spacedBy(Dp2)
+                ) {
+                    Text(
+                        text = title,
+                        style = typography.bodyBold3,
+                        color = colors.blackWhite
+                    )
+                    Text(
+                        text = subtitle,
+                        style = typography.label2,
+                        color = colors.grayMutedGray
+                    )
+                }
+            }
+            if (index < steps.lastIndex) {
+                HorizontalDivider(
+                    thickness = Dp1,
+                    color = colors.blackWhite.copy(alpha = if (isDarkMode) 0.08f else 0.06f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun AudioOutputConfigCard(
     video: VideoMetadata,
     outputFileNameState: TextFieldState,
@@ -1005,96 +1113,50 @@ private fun AudioOutputConfigCard(
     val focusManager = LocalFocusManager.current
     var isFocused by remember { mutableStateOf(value = false) }
     val borderColor by animateColorAsState(
-        targetValue = if (isFocused) colors.alwaysPurple else colors.blackWhite.copy(alpha = 0.1f),
+        targetValue = if (isFocused) colors.purpleSoftPurple else colors.blackWhite.copy(alpha = 0.12f),
         animationSpec = tween(160),
         label = "field_border"
     )
     val previewName = outputFileNameState.text.toString().trim().ifBlank { "audio" }
-    val specs = remember(video) {
+    val specsText = remember(video) {
         buildList {
-            if (video.fileSizeBytes > 0L) add(formatFileSize(video.fileSizeBytes))
             if (video.bitrate > 0) add("${video.bitrate / 1000} kbps")
             if (video.sampleRate > 0) add("${video.sampleRate / 1000} kHz")
-        }
+        }.joinToString(" • ")
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Dp24))
-            .background(colors.whiteDarkGray)
-            .border(
-                width = Dp1,
-                color = colors.blackWhite.copy(alpha = 0.08f),
-                shape = RoundedCornerShape(Dp24)
-            )
-            .padding(Dp18),
-        verticalArrangement = spacedBy(Dp16)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = spacedBy(Dp10)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = spacedBy(Dp12),
+            horizontalArrangement = SpaceBetween,
             verticalAlignment = CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(Dp40)
-                    .clip(RoundedCornerShape(Dp12))
-                    .background(colors.lightSoftPurpleDark),
-                contentAlignment = Center
-            ) {
-                Icon(
-                    modifier = Modifier.size(Dp20),
-                    painter = painterResource(R.drawable.ic_audio_extractor),
-                    tint = colors.alwaysPurple,
-                    contentDescription = null
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = spacedBy(Dp2)
-            ) {
+            Text(
+                text = stringResource(R.string.output_file_name),
+                style = typography.bodyBold1,
+                color = colors.blackWhite
+            )
+            if (specsText.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.output_file_name),
-                    style = typography.bodyBold2,
-                    color = colors.blackWhite
-                )
-                if (specs.isNotEmpty()) {
-                    Text(
-                        text = specs.joinToString("  •  "),
-                        style = typography.label2,
-                        color = colors.grayLightGray,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            Surface(
-                shape = RoundedCornerShape(Dp10),
-                color = colors.lightSoftPurpleDark
-            ) {
-                Text(
-                    modifier = Modifier.padding(horizontal = Dp10, vertical = Dp6),
-                    text = ".${video.outputExtension}",
-                    style = typography.labelBold2,
-                    color = colors.alwaysPurple
+                    text = specsText,
+                    style = typography.label2,
+                    color = colors.grayMutedGray,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
         if (video.hasAudioTrack) {
-            HorizontalDivider(
-                modifier = Modifier.fillMaxWidth(),
-                thickness = Dp1,
-                color = colors.blackWhite.copy(alpha = 0.06f)
-            )
-
             Column(verticalArrangement = spacedBy(Dp8)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(Dp16))
-                        .background(colors.whiteDark)
+                        .background(colors.whiteDarkGray)
                         .border(
                             width = if (isFocused) Dp1 + Dp1 / 2 else Dp1,
                             color = borderColor,
@@ -1102,7 +1164,7 @@ private fun AudioOutputConfigCard(
                         )
                         .padding(start = Dp16, end = Dp10, top = Dp10, bottom = Dp10),
                     verticalAlignment = CenterVertically,
-                    horizontalArrangement = SpaceBetween
+                    horizontalArrangement = spacedBy(Dp8)
                 ) {
                     BasicTextField(
                         state = outputFileNameState,
@@ -1141,6 +1203,17 @@ private fun AudioOutputConfigCard(
                             contentDescription = stringResource(R.string.clear)
                         )
                     }
+                    Surface(
+                        shape = RoundedCornerShape(Dp10),
+                        color = colors.lightSoftPurpleDarkPurple
+                    ) {
+                        Text(
+                            modifier = Modifier.padding(horizontal = Dp10, vertical = Dp6),
+                            text = ".${video.outputExtension}",
+                            style = typography.labelBold2,
+                            color = colors.purpleSoftPurple
+                        )
+                    }
                 }
                 Text(
                     modifier = Modifier.padding(horizontal = Dp4),
@@ -1148,8 +1221,8 @@ private fun AudioOutputConfigCard(
                         R.string.audio_saved_location,
                         "$previewName.${video.outputExtension}"
                     ),
-                    style = typography.label2,
-                    color = colors.alwaysGray,
+                    style = typography.label3,
+                    color = colors.grayMutedGray,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1164,7 +1237,7 @@ private fun ConversionSuccessCard(
     fileSizeBytes: Long,
     formatLabel: String?
 ) {
-    val accentColor = colors.alwaysPurple
+    val accentColor = colors.purpleSoftPurple
 
     Column(
         modifier = Modifier
@@ -1173,14 +1246,21 @@ private fun ConversionSuccessCard(
             .background(colors.whiteDarkGray)
             .border(
                 width = Dp1,
-                color = accentColor.copy(alpha = 0.24f),
+                color = accentColor.copy(alpha = if (isDarkMode) 0.32f else 0.24f),
                 shape = RoundedCornerShape(Dp24)
             )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.lightSoftPurpleDark)
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            if (isDarkMode) colors.lightPurpleDarkPurple else colors.alwaysPurple.copy(alpha = 0.14f),
+                            colors.lightSoftPurpleDarkPurple
+                        )
+                    )
+                )
                 .padding(horizontal = Dp18, vertical = Dp14),
             horizontalArrangement = spacedBy(Dp12),
             verticalAlignment = CenterVertically
@@ -1195,7 +1275,7 @@ private fun ConversionSuccessCard(
                 Text(
                     text = stringResource(R.string.conversion_complete_desc),
                     style = typography.label2,
-                    color = colors.grayLightGray,
+                    color = colors.grayMutedGray,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1203,13 +1283,14 @@ private fun ConversionSuccessCard(
             if (fileSizeBytes > 0L) {
                 Surface(
                     shape = CircleShape,
-                    color = colors.whiteDarkGray
+                    color = if (isDarkMode) colors.whiteDark.copy(alpha = 0.72f) else colors.whiteDarkGray,
+                    border = BorderStroke(Dp1, accentColor.copy(alpha = if (isDarkMode) 0.32f else 0.2f))
                 ) {
                     Text(
                         modifier = Modifier.padding(horizontal = Dp10, vertical = Dp4),
                         text = formatFileSize(fileSizeBytes),
                         style = typography.labelBold3,
-                        color = colors.blackWhite
+                        color = accentColor
                     )
                 }
             }
@@ -1219,7 +1300,7 @@ private fun ConversionSuccessCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(Dp18),
-            verticalArrangement = spacedBy(Dp12)
+            verticalArrangement = spacedBy(Dp14)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1230,7 +1311,7 @@ private fun ConversionSuccessCard(
                     modifier = Modifier
                         .size(Dp40)
                         .clip(RoundedCornerShape(Dp12))
-                        .background(colors.lightSoftPurpleDark),
+                        .background(colors.lightSoftPurpleDarkPurple),
                     contentAlignment = Center
                 ) {
                     Icon(
@@ -1254,18 +1335,18 @@ private fun ConversionSuccessCard(
                     Text(
                         text = stringResource(R.string.audio_saved_location, fileName),
                         style = typography.label2,
-                        color = colors.alwaysGray,
+                        color = colors.grayMutedGray,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 if (!formatLabel.isNullOrBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(Dp8),
-                        color = colors.lightSoftPurpleDark
+                        shape = CircleShape,
+                        color = colors.lightSoftPurpleDarkPurple
                     ) {
                         Text(
-                            modifier = Modifier.padding(horizontal = Dp8, vertical = Dp4),
+                            modifier = Modifier.padding(horizontal = Dp10, vertical = Dp4),
                             text = formatLabel,
                             style = typography.labelBold3,
                             color = accentColor
@@ -1274,12 +1355,20 @@ private fun ConversionSuccessCard(
                 }
             }
 
-            StaticAudioWaveform(
-                accentColor = accentColor,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(Dp28)
-            )
+                    .clip(RoundedCornerShape(Dp14))
+                    .background(if (isDarkMode) colors.whiteDark.copy(alpha = 0.65f) else colors.lightSoftPurpleDark)
+                    .padding(horizontal = Dp14, vertical = Dp12)
+            ) {
+                StaticAudioWaveform(
+                    accentColor = accentColor,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(Dp28)
+                )
+            }
         }
     }
 }
@@ -1300,7 +1389,7 @@ private fun StaticAudioWaveform(
             val x = index * (barWidth + gap)
             val y = (size.height - barHeight) / 2f
             drawRoundRect(
-                color = accentColor.copy(alpha = 0.25f + (weight * 0.65f)),
+                color = accentColor.copy(alpha = 0.28f + (weight * 0.68f)),
                 topLeft = Offset(x, y),
                 size = Size(barWidth, barHeight),
                 cornerRadius = cornerRadius
@@ -1315,8 +1404,8 @@ private fun ErrorBannerCard(message: String) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Dp16))
-            .background(colors.lightRedDarkGray)
-            .border(Dp1, MeverRed.copy(alpha = 0.22f), RoundedCornerShape(Dp16))
+            .background(colors.lightRedDarkRed)
+            .border(Dp1, colors.redSoftRed.copy(alpha = if (isDarkMode) 0.35f else 0.22f), RoundedCornerShape(Dp16))
             .padding(Dp16),
         horizontalArrangement = spacedBy(Dp12),
         verticalAlignment = CenterVertically
@@ -1324,7 +1413,7 @@ private fun ErrorBannerCard(message: String) {
         Icon(
             modifier = Modifier.size(Dp20),
             painter = painterResource(R.drawable.ic_report),
-            tint = MeverRed,
+            tint = colors.redSoftRed,
             contentDescription = null
         )
         Text(
@@ -1332,30 +1421,6 @@ private fun ErrorBannerCard(message: String) {
             text = message,
             style = typography.body3,
             color = colors.blackWhite
-        )
-    }
-}
-
-@Composable
-private fun OutputDestinationNote(text: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dp4),
-        horizontalArrangement = spacedBy(Dp10),
-        verticalAlignment = CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(Dp6)
-                .clip(CircleShape)
-                .background(colors.alwaysGray.copy(alpha = 0.6f))
-        )
-        Text(
-            modifier = Modifier.weight(1f),
-            text = text,
-            style = typography.body3,
-            color = colors.grayLightGray
         )
     }
 }
@@ -1369,26 +1434,23 @@ private fun SuccessCheckBadge(size: Dp) {
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
-            .background(bgColor),
-        contentAlignment = Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val path = Path().apply {
-                moveTo(this@Canvas.size.width * 0.28f, this@Canvas.size.height * 0.52f)
-                lineTo(this@Canvas.size.width * 0.44f, this@Canvas.size.height * 0.68f)
-                lineTo(this@Canvas.size.width * 0.74f, this@Canvas.size.height * 0.35f)
-            }
-            drawPath(
-                path = path,
-                color = checkColor,
-                style = Stroke(
-                    width = this@Canvas.size.minDimension * 0.11f,
+            .background(bgColor)
+            .drawWithCache {
+                val path = Path().apply {
+                    moveTo(this@drawWithCache.size.width * 0.28f, this@drawWithCache.size.height * 0.52f)
+                    lineTo(this@drawWithCache.size.width * 0.44f, this@drawWithCache.size.height * 0.68f)
+                    lineTo(this@drawWithCache.size.width * 0.74f, this@drawWithCache.size.height * 0.35f)
+                }
+                val stroke = Stroke(
+                    width = this@drawWithCache.size.minDimension * 0.11f,
                     cap = Round,
                     join = StrokeJoin.Round
                 )
-            )
-        }
-    }
+                onDrawBehind {
+                    drawPath(path = path, color = checkColor, style = stroke)
+                }
+            }
+    )
 }
 
 @Composable
@@ -1431,8 +1493,8 @@ private fun ActionButtonsSection(
                         trailingIcon = painterResource(R.drawable.ic_share),
                         trailingIconSize = Dp18,
                         buttonType = Outlined(
-                            borderColor = colors.alwaysPurple,
-                            contentColor = colors.alwaysPurple
+                            borderColor = colors.purpleSoftPurple,
+                            contentColor = colors.purpleSoftPurple
                         ),
                         onClick = { onShareAudio(conversionState.file) }
                     )
@@ -1443,7 +1505,7 @@ private fun ActionButtonsSection(
                         .height(Dp48),
                     title = stringResource(R.string.convert_another),
                     buttonType = Outlined(
-                        borderColor = colors.blackWhite.copy(alpha = 0.14f),
+                        borderColor = colors.blackWhite.copy(alpha = if (isDarkMode) 0.22f else 0.14f),
                         contentColor = colors.blackWhite
                     ),
                     onClick = onClear
@@ -1490,8 +1552,8 @@ private fun ActionButtonsSection(
                             .height(Dp52),
                         title = stringResource(R.string.clear),
                         buttonType = Outlined(
-                            borderColor = colors.alwaysPurple,
-                            contentColor = colors.alwaysPurple
+                            borderColor = colors.purpleSoftPurple,
+                            contentColor = colors.purpleSoftPurple
                         ),
                         onClick = onClear
                     )
@@ -1499,6 +1561,15 @@ private fun ActionButtonsSection(
             }
         }
     }
+}
+
+private fun VideoToAudioUiState.getBottomPadding(): Dp =
+    if (selectedVideo != null || conversionState is Success) Dp120 else Dp24
+
+private fun isMeaningfulFileName(fileName: String): Boolean {
+    if (fileName.isBlank()) return false
+    val stem = fileName.substringBeforeLast('.')
+    return stem.isNotBlank() && stem.all { it.isDigit() }.not()
 }
 
 private fun formatFileSize(bytes: Long): String {

@@ -116,6 +116,8 @@ internal class QuickToolAiBackgroundRemovalViewModel @Inject constructor(
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     fun saveImage(bitmap: Bitmap) {
+        if (_saveImageState.value is StateLoading) return
+        _saveImageState.value = StateLoading
         val timeStamp = changeToCurrentDate(currentTimeMillis())
         val fileName = "MEVER_$timeStamp.png"
         var merged: Bitmap? = null
@@ -139,11 +141,13 @@ internal class QuickToolAiBackgroundRemovalViewModel @Inject constructor(
             onLoading = { _saveImageState.value = StateLoading },
             onSuccess = { url: String? ->
                 if (url != null) {
-                    repository.download(
-                        url = url,
-                        fileName = fileName,
-                        tag = AI.platformName
-                    )
+                    withContext(IO) {
+                        repository.download(
+                            url = url,
+                            fileName = fileName,
+                            tag = AI.platformName
+                        )
+                    }
                     _saveImageState.value = StateSuccess(SaveResult(IN_APP, fileName))
                 } else {
                     merged?.let { saveImageLocally(it, fileName) }

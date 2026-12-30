@@ -329,6 +329,11 @@ private fun IncludedBenefitsSection() {
                 descRes = R.string.feature_no_ads_desc
             ),
             SubscriptionBenefitItem(
+                iconRes = R.drawable.ic_media_optimizer,
+                titleRes = R.string.feature_media_optimizer,
+                descRes = R.string.feature_media_optimizer_desc
+            ),
+            SubscriptionBenefitItem(
                 iconRes = R.drawable.ic_quick_download_notif,
                 titleRes = R.string.quick_download_notif_title,
                 descRes = R.string.feature_quick_download_desc

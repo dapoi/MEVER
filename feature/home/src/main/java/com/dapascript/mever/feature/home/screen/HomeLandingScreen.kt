@@ -177,6 +177,7 @@ import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickTool
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.ART_IMAGE
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.AUDIO_EXTRACTOR
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.FIND_IMAGE
+import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.MEDIA_OPTIMIZER
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.REMOVE_BG
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.WA
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingLandingRoute
@@ -806,7 +807,8 @@ private fun HomeLandingContent(
                             .padding(top = Dp32),
                         featuresCard = featuresCard,
                         downloadSize = downloadList.orEmpty().size,
-                        isPhoneDevice = true
+                        isPhoneDevice = true,
+                        isProActive = isProActive
                     ) { route -> navigator.navigate(route) }
                 }
                 item {
@@ -872,7 +874,8 @@ private fun HomeLandingContent(
                                 modifier = Modifier.weight(1f),
                                 featuresCard = featuresCard,
                                 downloadSize = downloadList.orEmpty().size,
-                                isPhoneDevice = false
+                                isPhoneDevice = false,
+                                isProActive = isProActive
                             ) { route -> navigator.navigate(route) }
                             RecentlyDownloadedSection(
                                 modifier = Modifier.weight(1f),
@@ -1111,6 +1114,7 @@ private fun QuickToolsSection(
     featuresCard: List<FeatureCard>,
     isPhoneDevice: Boolean,
     downloadSize: Int,
+    isProActive: Boolean,
     modifier: Modifier = Modifier,
     onClick: (NavKey) -> Unit
 ) {
@@ -1156,7 +1160,8 @@ private fun QuickToolsSection(
                         cardColor = data.toolsType.getCardColor(),
                         maxLinesDesc = 2,
                         titleStyle = typography.bodyBold2,
-                        descStyle = typography.body3
+                        descStyle = typography.body3,
+                        showProBadge = data.toolsType.isPro && !isProActive
                     ) { onClick(data.toolsType.getRoute()) }
                 }
             }
@@ -1171,7 +1176,8 @@ private fun QuickToolsSection(
                         desc = data.featureDesc,
                         cardColor = data.toolsType.getCardColor(),
                         titleStyle = typography.bodyBold2,
-                        descStyle = typography.body3
+                        descStyle = typography.body3,
+                        showProBadge = data.toolsType.isPro && !isProActive
                     ) { onClick(data.toolsType.getRoute()) }
                 }
         }
@@ -1334,6 +1340,12 @@ private fun getFeatureCards(
     isGoImgEnabled: Boolean
 ) = with(context) {
     listOfNotNull(
+        FeatureCard(
+            featureName = getString(R.string.media_optimizer),
+            featureDesc = getString(R.string.media_optimizer_desc),
+            icon = R.drawable.ic_media_optimizer,
+            toolsType = MEDIA_OPTIMIZER
+        ),
         FeatureCard(
             featureName = getString(R.string.audio_extractor),
             featureDesc = getString(R.string.audio_extractor_desc),

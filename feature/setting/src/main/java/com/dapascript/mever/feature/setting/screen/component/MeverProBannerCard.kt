@@ -202,6 +202,11 @@ private fun UpgradeProBannerCard(
                     tint = onAccent
                 )
                 ProPerkChip(
+                    iconRes = R.drawable.ic_media_optimizer,
+                    label = stringResource(R.string.feature_media_optimizer),
+                    tint = onAccent
+                )
+                ProPerkChip(
                     iconRes = R.drawable.ic_art_gallery,
                     label = stringResource(R.string.feature_doodle_theme),
                     tint = onAccent

@@ -130,9 +130,9 @@ internal fun QuickToolLandingScreen(
                                     color = colors.blackWhite,
                                     modifier = Modifier.padding(horizontal = Dp24)
                                 )
-                                Spacer(modifier = Modifier.height(Dp24))
                             }
                         }
+                        item { Spacer(modifier = Modifier.height(Dp24)) }
                         items(items = args.featureCards) { data ->
                             MeverFeatureCard(
                                 modifier = Modifier.padding(
@@ -146,6 +146,7 @@ internal fun QuickToolLandingScreen(
                                 cardColor = data.toolsType.getCardColor(),
                                 titleStyle = typography.bodyBold2,
                                 descStyle = typography.body3,
+                                showProBadge = data.toolsType.isPro && !isProActive,
                                 onClick = { navigator.navigate(data.toolsType.getRoute()) }
                             )
                         }

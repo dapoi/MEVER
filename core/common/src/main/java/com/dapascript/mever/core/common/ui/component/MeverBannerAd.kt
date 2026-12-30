@@ -1,5 +1,6 @@
 package com.dapascript.mever.core.common.ui.component
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -49,8 +51,16 @@ fun MeverBannerAd(
     val windowInfo = LocalWindowInfo.current
     val screenWidth = with(density) { windowInfo.containerSize.width.toDp().value.toInt() }
     val adHeight = if (deviceType == PHONE) 60 else 90
+    val animatedHeight by animateDpAsState(
+        targetValue = if (isAdLoaded) adHeight.dp else 0.dp,
+        label = "banner_ad_height"
+    )
 
-    Box(modifier = modifier.height(if (isAdLoaded) adHeight.dp else 0.dp)) {
+    Box(
+        modifier = modifier
+            .height(animatedHeight)
+            .clipToBounds()
+    ) {
         key(adUnitId, deviceType, screenWidth) {
             AndroidView(
                 modifier = Modifier

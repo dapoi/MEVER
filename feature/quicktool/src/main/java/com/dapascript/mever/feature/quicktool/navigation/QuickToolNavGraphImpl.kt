@@ -10,6 +10,7 @@ import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickTool
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolArtImageRoute
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolImageFinderRoute
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute
+import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolMediaOptimizerRoute
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolVideoToAudioRoute
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolWaStatusRoute
 import com.dapascript.mever.feature.quicktool.screen.QuickToolAiBackgroundRemovalScreen
@@ -18,6 +19,7 @@ import com.dapascript.mever.feature.quicktool.screen.QuickToolAiImageGeneratorRe
 import com.dapascript.mever.feature.quicktool.screen.QuickToolArtImageScreen
 import com.dapascript.mever.feature.quicktool.screen.QuickToolImageFinderScreen
 import com.dapascript.mever.feature.quicktool.screen.QuickToolLandingScreen
+import com.dapascript.mever.feature.quicktool.screen.QuickToolMediaOptimizerScreen
 import com.dapascript.mever.feature.quicktool.screen.QuickToolVideoToAudioScreen
 import com.dapascript.mever.feature.quicktool.screen.QuickToolWaStatusScreen
 import javax.inject.Inject
@@ -25,6 +27,7 @@ import javax.inject.Inject
 internal class QuickToolNavGraphImpl @Inject constructor() : BaseNavGraph {
     override fun EntryProviderScope<NavKey>.createGraph(navigator: Navigator) {
         entry<QuickToolLandingRoute> { args -> QuickToolLandingScreen(navigator, args) }
+        entry<QuickToolMediaOptimizerRoute> { QuickToolMediaOptimizerScreen(navigator) }
         entry<QuickToolVideoToAudioRoute> { QuickToolVideoToAudioScreen(navigator) }
         entry<QuickToolAiImageGeneratorRoute> { QuickToolAiImageGeneratorScreen(navigator) }
         entry<QuickToolAiImageGeneratorResultRoute> { args ->

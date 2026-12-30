@@ -24,14 +24,11 @@ object Dimens {
     val Dp28 = 28.dp
     val Dp30 = 30.dp
     val Dp32 = 32.dp
-    val Dp36 = 36.dp
-    val Dp38 = 38.dp
     val Dp40 = 40.dp
     val Dp48 = 48.dp
     val Dp50 = 50.dp
     val Dp52 = 52.dp
     val Dp60 = 60.dp
-    val Dp62 = 62.dp
     val Dp64 = 64.dp
     val Dp72 = 72.dp
     val Dp80 = 80.dp
