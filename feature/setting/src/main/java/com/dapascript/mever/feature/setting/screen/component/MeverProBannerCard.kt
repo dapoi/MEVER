@@ -3,10 +3,10 @@ package com.dapascript.mever.feature.setting.screen.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement.SpaceBetween
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -33,13 +33,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dapascript.mever.core.common.R
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
-import com.dapascript.mever.core.common.ui.theme.Dimens.Dp10
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp14
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp2
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp20
-import com.dapascript.mever.core.common.ui.theme.Dimens.Dp4
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp40
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp6
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
@@ -94,24 +92,26 @@ private fun UpgradeProBannerCard(
             .clickable(onClick = onClickBanner)
     ) {
         // Subtle ambient glow & crown watermark
-        Box(
-            modifier = Modifier
-                .align(TopEnd)
-                .offset(x = 28.dp, y = (-24).dp)
-                .size(116.dp)
-                .clip(CircleShape)
-                .background(onAccent.copy(alpha = 0.08f))
-        )
-        Icon(
-            imageVector = ImageVector.vectorResource(R.drawable.ic_crown),
-            contentDescription = null,
-            tint = onAccent.copy(alpha = 0.09f),
-            modifier = Modifier
-                .align(TopEnd)
-                .offset(x = 10.dp, y = 4.dp)
-                .size(84.dp)
-                .rotate(16f)
-        )
+        Box(modifier = Modifier.matchParentSize()) {
+            Box(
+                modifier = Modifier
+                    .align(TopEnd)
+                    .offset(x = 28.dp, y = (-24).dp)
+                    .size(116.dp)
+                    .clip(CircleShape)
+                    .background(onAccent.copy(alpha = 0.08f))
+            )
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.ic_crown),
+                contentDescription = null,
+                tint = onAccent.copy(alpha = 0.09f),
+                modifier = Modifier
+                    .align(TopEnd)
+                    .offset(x = 10.dp, y = 4.dp)
+                    .size(84.dp)
+                    .rotate(16f)
+            )
+        }
 
         Column(
             modifier = Modifier
@@ -186,30 +186,26 @@ private fun UpgradeProBannerCard(
                 color = onAccent.copy(alpha = 0.14f)
             )
 
-            FlowRow(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = spacedBy(Dp8),
-                verticalArrangement = spacedBy(Dp6)
+                verticalAlignment = CenterVertically,
+                horizontalArrangement = SpaceBetween
             ) {
-                ProPerkChip(
-                    iconRes = R.drawable.ic_no_ads,
-                    label = stringResource(R.string.feature_no_ads),
-                    tint = onAccent
+                Text(
+                    text = stringResource(R.string.unlock_special_features),
+                    style = typography.label2,
+                    color = onAccent.copy(alpha = 0.9f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                ProPerkChip(
-                    iconRes = R.drawable.ic_quick_download_notif,
-                    label = stringResource(R.string.quick_download_notif_title),
-                    tint = onAccent
-                )
-                ProPerkChip(
-                    iconRes = R.drawable.ic_media_optimizer,
-                    label = stringResource(R.string.feature_media_optimizer),
-                    tint = onAccent
-                )
-                ProPerkChip(
-                    iconRes = R.drawable.ic_art_gallery,
-                    label = stringResource(R.string.feature_doodle_theme),
-                    tint = onAccent
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_back),
+                    contentDescription = null,
+                    tint = onAccent.copy(alpha = 0.85f),
+                    modifier = Modifier
+                        .size(Dp14)
+                        .rotate(180f)
                 )
             }
         }
@@ -245,16 +241,18 @@ private fun ActiveProBannerCard(
             )
             .clickable(onClick = onClickBanner)
     ) {
-        Icon(
-            imageVector = ImageVector.vectorResource(R.drawable.ic_crown),
-            contentDescription = null,
-            tint = accent.copy(alpha = 0.06f),
-            modifier = Modifier
-                .align(TopEnd)
-                .offset(x = 12.dp, y = (-4).dp)
-                .size(72.dp)
-                .rotate(16f)
-        )
+        Box(modifier = Modifier.matchParentSize()) {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.ic_crown),
+                contentDescription = null,
+                tint = accent.copy(alpha = 0.06f),
+                modifier = Modifier
+                    .align(TopEnd)
+                    .offset(x = 12.dp, y = (-4).dp)
+                    .size(72.dp)
+                    .rotate(16f)
+            )
+        }
 
         Row(
             modifier = Modifier
@@ -326,35 +324,5 @@ private fun ActiveProBannerCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ProPerkChip(
-    iconRes: Int,
-    label: String,
-    tint: Color,
-) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(Dp10))
-            .background(tint.copy(alpha = 0.14f))
-            .padding(horizontal = Dp8, vertical = Dp4),
-        verticalAlignment = CenterVertically,
-        horizontalArrangement = spacedBy(Dp4)
-    ) {
-        Icon(
-            imageVector = ImageVector.vectorResource(iconRes),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(Dp12)
-        )
-        Text(
-            text = label,
-            style = typography.label3,
-            color = tint,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }

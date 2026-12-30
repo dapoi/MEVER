@@ -60,9 +60,9 @@ import com.dapascript.mever.core.common.ui.component.meverShimmer
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp100
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp120
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp130
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
-import com.dapascript.mever.core.common.ui.theme.Dimens.Dp189
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp20
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp24
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp28
@@ -561,7 +561,7 @@ private fun SettingShimmer(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = Dp24, end = Dp24, top = Dp24, bottom = Dp32)
-                .height(if (isProActive) Dp72 else Dp189)
+                .height(if (isProActive) Dp72 else Dp120)
                 .clip(RoundedCornerShape(Dp20))
                 .meverShimmer(true)
         )
