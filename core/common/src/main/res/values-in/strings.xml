@@ -223,7 +223,7 @@
     <string name="paywall_desc">Buka akses tak terbatas ke semua fitur premium tanpa biaya tersembunyi</string>
     <string name="feature_doodle_theme">Tema &amp; Ikon Eksklusif Doodle</string>
     <string name="feature_no_ads">Pengalaman Bebas Iklan</string>
-    <string name="unlock_special_features">Buka semua fitur spesial</string>
+    <string name="unlock_premium_features">Buka semua fitur premium</string>
     <string name="pro">PRO</string>
     <string name="continue_label">Lanjutkan</string>
     <string name="restore_purchases">Pulihkan Pembelian</string>
@@ -243,8 +243,6 @@
     <string name="per_month">/bulan</string>
     <string name="cancel_anytime_google_play">Batalkan kapan saja di Google Play</string>
     <string name="unable_to_load_packages">Gagal memuat paket langganan. Harap periksa koneksi internet kamu.</string>
-    <string name="feature_support_dev">Dukung Pengembang Independen</string>
-    <string name="feature_support_dev_desc">Memastikan aplikasi ini agar terus hidup dan semakin berkembang</string>
     <string name="appearance_and_icons">Tampilan</string>
     <string name="theme_mode">Mode Tema</string>
     <string name="color_theme">Tema Warna</string>

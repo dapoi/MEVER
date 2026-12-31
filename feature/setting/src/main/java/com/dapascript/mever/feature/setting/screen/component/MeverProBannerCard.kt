@@ -192,7 +192,7 @@ private fun UpgradeProBannerCard(
                 horizontalArrangement = SpaceBetween
             ) {
                 Text(
-                    text = stringResource(R.string.unlock_special_features),
+                    text = stringResource(R.string.unlock_premium_features),
                     style = typography.label2,
                     color = onAccent.copy(alpha = 0.9f),
                     maxLines = 1,

@@ -342,11 +342,6 @@ private fun IncludedBenefitsSection() {
                 iconRes = R.drawable.ic_art_gallery,
                 titleRes = R.string.feature_doodle_theme,
                 descRes = R.string.feature_doodle_theme_desc
-            ),
-            SubscriptionBenefitItem(
-                iconRes = R.drawable.ic_heart,
-                titleRes = R.string.feature_support_dev,
-                descRes = R.string.feature_support_dev_desc
             )
         )
     }
