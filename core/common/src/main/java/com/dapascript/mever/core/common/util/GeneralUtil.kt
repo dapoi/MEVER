@@ -679,3 +679,10 @@ fun Bitmap.addBackground(backgroundBitmap: Bitmap): Bitmap {
     canvas.drawBitmap(this, 0f, 0f, Paint())
     return result
 }
+
+inline fun runSafely(block: () -> Unit) {
+    try {
+        block()
+    } catch (_: Throwable) {
+    }
+}

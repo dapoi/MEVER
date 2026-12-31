@@ -80,7 +80,7 @@ internal open class BaseRepository(
         val job = workManager.getWorkInfoByIdFlow(request.id)
             .map { it?.state to it?.outputData }
             .distinctUntilChanged { old, new -> old.first == new.first }
-            .onEach { (state, data) ->
+            .onEach { [state, data] ->
                 when (state) {
                     SUCCEEDED -> {
                         runCatching { data?.parseWorkerOutput<T>(moshiHelper, KEY_RESULT) }
@@ -116,7 +116,7 @@ internal open class BaseRepository(
             val path = getString(KEY_OUTPUT_FILE_PATH) ?: return null
             val file = java.io.File(path)
             val text = runCatching { file.readText() }.getOrNull() ?: return null
-            runCatching { file.delete() }
+            file.delete()
             text
         }
         return moshiHelper.fromJson<T>(json)

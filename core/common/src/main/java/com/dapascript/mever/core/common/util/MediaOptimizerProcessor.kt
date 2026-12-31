@@ -362,7 +362,7 @@ object MediaOptimizerProcessor : MediaOptimizerEngine {
             val frame = retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
             thumbnail = frame?.let(::scaleBitmapIfNeeded)
         } finally {
-            runCatching { retriever.release() }
+            runSafely { retriever.release() }
         }
 
         var codecMime: String? = null
@@ -387,7 +387,7 @@ object MediaOptimizerProcessor : MediaOptimizerEngine {
         } catch (_: Exception) {
             // Fall back to retriever metadata
         } finally {
-            runCatching { extractor.release() }
+            runSafely { extractor.release() }
         }
 
         if (durationMs <= 0L && width <= 0 && height <= 0) {
@@ -577,7 +577,7 @@ object MediaOptimizerProcessor : MediaOptimizerEngine {
                         retryFile.delete()
                     }
                 } catch (_: Throwable) {
-                    runCatching { if (retryFile.exists()) retryFile.delete() }
+                    if (retryFile.exists()) retryFile.delete()
                 }
             }
 
@@ -628,8 +628,8 @@ object MediaOptimizerProcessor : MediaOptimizerEngine {
                 savedPercent = calculateSavedPercent(info.fileSizeBytes, outputSize)
             )
         } catch (e: Throwable) {
-            runCatching { if (tempFile.exists()) tempFile.delete() }
-            runCatching { if (finalFile.exists()) finalFile.delete() }
+            if (tempFile.exists()) tempFile.delete()
+            if (finalFile.exists()) finalFile.delete()
             throw e
         }
     }
@@ -711,8 +711,8 @@ object MediaOptimizerProcessor : MediaOptimizerEngine {
 
                 continuation.invokeOnCancellation {
                     progressJob?.cancel()
-                    runCatching { transformer.cancel() }
-                    runCatching { if (outputFile.exists()) outputFile.delete() }
+                    runSafely { transformer.cancel() }
+                    if (outputFile.exists()) outputFile.delete()
                 }
 
                 try {

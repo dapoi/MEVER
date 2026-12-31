@@ -17,7 +17,7 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue.Expanded
 import androidx.compose.material3.SheetValue.Hidden
 import androidx.compose.material3.SheetValue.PartiallyExpanded
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,7 +54,14 @@ fun MeverBottomSheet(
     onDismissBottomSheet: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded)
+    val sheetState = rememberBottomSheetState(
+        initialValue = Hidden,
+        enabledValues = if (skipPartiallyExpanded) {
+            setOf(Hidden, Expanded)
+        } else {
+            setOf(Hidden, PartiallyExpanded, Expanded)
+        }
+    )
     var shouldShowBottomSheet by remember { mutableStateOf(false) }
     val targetCorner = when (sheetState.targetValue) {
         Expanded -> Dp0

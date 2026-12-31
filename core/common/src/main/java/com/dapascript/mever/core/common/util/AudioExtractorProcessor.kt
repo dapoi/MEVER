@@ -104,7 +104,7 @@ object AudioExtractorProcessor {
                 val frame = retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 thumbnail = frame?.let(::scaleBitmapIfNeeded)
             } finally {
-                runCatching { retriever.release() }
+                runSafely { retriever.release() }
             }
 
             var audioMimeType: String? = null
@@ -137,7 +137,7 @@ object AudioExtractorProcessor {
                     }
                 }
             } finally {
-                runCatching { extractor.release() }
+                runSafely { extractor.release() }
             }
 
             VideoMetadata(
@@ -260,10 +260,10 @@ object AudioExtractorProcessor {
                 file
             } finally {
                 if (muxerStarted) {
-                    runCatching { muxer?.stop() }
+                    runSafely { muxer?.stop() }
                 }
-                runCatching { muxer?.release() }
-                runCatching { extractor.release() }
+                runSafely { muxer?.release() }
+                runSafely { extractor.release() }
                 if (!completed) {
                     outputFile?.let { file ->
                         if (file.exists()) file.delete()
