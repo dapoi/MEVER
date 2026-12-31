@@ -96,8 +96,8 @@ import com.dapascript.mever.core.data.model.local.WaType.ALL
 import com.dapascript.mever.core.data.model.local.WaType.BUSINESS
 import com.dapascript.mever.core.data.model.local.WaType.REGULAR
 import com.dapascript.mever.core.navigation.helper.Navigator
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute.Content
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute.Content
 import com.dapascript.mever.feature.quicktool.viewmodel.QuickToolWaStatusViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -272,7 +272,7 @@ internal fun QuickToolWaStatusScreen(
             waStatuses = waStatuses,
             onClickNavigate = { item ->
                 navigator.navigate(
-                    route = GalleryContentDetailRoute(
+                    route = CollectionContentDetailRoute(
                         contents = waStatuses?.map {
                             Content(
                                 id = it.uri.hashCode(),

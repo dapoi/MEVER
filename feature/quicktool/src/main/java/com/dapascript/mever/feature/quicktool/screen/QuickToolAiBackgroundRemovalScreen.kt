@@ -173,9 +173,9 @@ import com.dapascript.mever.core.common.util.state.UiState.StateSuccess
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
 import com.dapascript.mever.core.common.util.syncToGallery
 import com.dapascript.mever.core.navigation.helper.Navigator
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute.Content
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryLandingRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute.Content
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionLandingRoute
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolAiBackgroundRemovalRoute
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolAiBackgroundRemovalAttr.BgRemovalType
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolAiBackgroundRemovalAttr.BgRemovalType.CustomColor
@@ -320,7 +320,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
             saveToCache(bitmap) { path ->
                 path?.let {
                     navigator.navigate(
-                        GalleryContentDetailRoute(
+                        CollectionContentDetailRoute(
                             contents = listOf(
                                 Content(
                                     id = 0,
@@ -452,7 +452,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                     IN_APP -> {
                         isSaved = true
                         navigator.navigate(
-                            route = GalleryLandingRoute,
+                            route = CollectionLandingRoute,
                             popUpTo = QuickToolAiBackgroundRemovalRoute,
                             isInclusive = true
                         )

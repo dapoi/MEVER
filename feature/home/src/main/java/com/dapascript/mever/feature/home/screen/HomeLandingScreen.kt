@@ -167,9 +167,9 @@ import com.dapascript.mever.core.data.deeplink.event.DeeplinkEvent.ImageGenerato
 import com.dapascript.mever.core.data.deeplink.event.DeeplinkEvent.SettingQuickDownload
 import com.dapascript.mever.core.data.deeplink.event.DeeplinkEvent.SharedUrl
 import com.dapascript.mever.core.navigation.helper.Navigator
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute.Content
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryLandingRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute.Content
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionLandingRoute
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolAiImageGeneratorResultRoute
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard
@@ -402,7 +402,7 @@ private fun HomeLandingContent(
                 SUCCESS -> {
                     if (isMusic(fileName).not()) {
                         navigator.navigate(
-                            GalleryContentDetailRoute(
+                            CollectionContentDetailRoute(
                                 contents = downloadList.orEmpty().filterNot {
                                     isMusic(it.fileName) || it.status != SUCCESS
                                 }.map {
@@ -618,7 +618,7 @@ private fun HomeLandingContent(
                         onIsInPreviewChange(true)
                         delay(150.milliseconds)
                         navigator.navigate(
-                            GalleryContentDetailRoute(
+                            CollectionContentDetailRoute(
                                 contents = listOf(processedContents),
                                 initialIndex = index
                             )
@@ -758,7 +758,7 @@ private fun HomeLandingContent(
                             ActionMenu(
                                 icon = resource,
                                 nameIcon = name,
-                                showBadge = showBadge && name == stringResource(R.string.gallery),
+                                showBadge = showBadge && name == stringResource(R.string.collection),
                             ) {
                                 navigator.handleClickActionMenu(
                                     resources = resources,
@@ -819,7 +819,7 @@ private fun HomeLandingContent(
                             .navigationBarsPadding(),
                         downloadList = downloadList.orEmpty().take(3),
                         isScreenReady = isScreenReady,
-                        onClickViewAll = { navigator.navigateToGalleryScreen() },
+                        onClickViewAll = { navigator.navigateToCollectionScreen() },
                         onClickDelete = { showDeleteDialog = it.id },
                         onClickShare = {
                             shareContent(context = context, contentPath = it.path)
@@ -882,7 +882,7 @@ private fun HomeLandingContent(
                                 downloadList = downloadList.orEmpty().take(featuresCard.size),
                                 isPhoneDevice = false,
                                 isScreenReady = isScreenReady,
-                                onClickViewAll = { navigator.navigateToGalleryScreen() },
+                                onClickViewAll = { navigator.navigateToCollectionScreen() },
                                 onClickDelete = { showDeleteDialog = it.id },
                                 onClickShare = {
                                     shareContent(context = context, contentPath = it.path)
@@ -1408,9 +1408,9 @@ private fun getListActionMenu(
     hasDownloadProgress: Boolean
 ) = listOf(
     resources.getString(
-        R.string.gallery
+        R.string.collection
     ) to if (hasDownloadProgress) FeatureHomeR.drawable.ic_notification
-    else FeatureHomeR.drawable.ic_gallery,
+    else FeatureHomeR.drawable.ic_collection,
     resources.getString(
         R.string.settings
     ) to FeatureHomeR.drawable.ic_setting
@@ -1420,12 +1420,12 @@ private fun Navigator.handleClickActionMenu(
     resources: Resources,
     name: String
 ) = when (name) {
-    resources.getString(R.string.gallery) -> navigateToGalleryScreen()
+    resources.getString(R.string.collection) -> navigateToCollectionScreen()
     resources.getString(R.string.settings) -> navigateToSettingScreen(showQrisDialog = false)
     else -> Unit
 }
 
-private fun Navigator.navigateToGalleryScreen() = navigate(GalleryLandingRoute)
+private fun Navigator.navigateToCollectionScreen() = navigate(CollectionLandingRoute)
 
 private fun Navigator.navigateToSettingScreen(
     showQrisDialog: Boolean

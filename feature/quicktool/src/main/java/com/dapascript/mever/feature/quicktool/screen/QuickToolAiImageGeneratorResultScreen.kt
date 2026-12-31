@@ -104,9 +104,9 @@ import com.dapascript.mever.core.data.model.local.ImageAiEntity
 import com.dapascript.mever.core.navigation.helper.Navigator
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolAiImageGeneratorRoute
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolAiImageGeneratorResultRoute
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute.Content
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryLandingRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute.Content
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionLandingRoute
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolAiImageGeneratorResultAttr.getMenuActions
 import com.dapascript.mever.feature.quicktool.viewmodel.QuickToolAiImageGeneratorResultViewModel
 import kotlinx.coroutines.launch
@@ -208,7 +208,7 @@ internal fun QuickToolAiImageGeneratorResultScreen(
                     fileName = imageResult?.fileName.orEmpty()
                 )
                 navigator.navigate(
-                    route = GalleryLandingRoute,
+                    route = CollectionLandingRoute,
                     popUpTo = if (args.isFromDeeplink) args else QuickToolAiImageGeneratorRoute,
                     isInclusive = true
                 )
@@ -229,7 +229,7 @@ internal fun QuickToolAiImageGeneratorResultScreen(
                             fileName = imageResult?.fileName.orEmpty()
                         )
                         navigator.navigate(
-                            route = GalleryLandingRoute,
+                            route = CollectionLandingRoute,
                             popUpTo = if (args.isFromDeeplink) args else QuickToolAiImageGeneratorRoute,
                             isInclusive = true
                         )
@@ -394,7 +394,7 @@ internal fun QuickToolAiImageGeneratorResultScreen(
                 },
                 onClickImage = {
                     navigator.navigate(
-                        GalleryContentDetailRoute(
+                        CollectionContentDetailRoute(
                             contents = listOf(
                                 Content(
                                     id = 0,

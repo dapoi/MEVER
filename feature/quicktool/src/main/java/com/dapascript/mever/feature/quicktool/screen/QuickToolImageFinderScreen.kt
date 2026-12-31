@@ -81,9 +81,9 @@ import com.dapascript.mever.core.common.util.fadingEdge
 import com.dapascript.mever.core.common.util.onCustomClick
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
 import com.dapascript.mever.core.navigation.helper.Navigator
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute.Content
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryLandingRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute.Content
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionLandingRoute
 import com.dapascript.mever.feature.quicktool.viewmodel.QuickToolImageFinderViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -161,7 +161,7 @@ internal fun QuickToolImageFinderScreen(
                     val timeStamp = changeToCurrentDate(currentTimeMillis())
                     val fileName = "MEVER_${timeStamp}.jpg"
                     startDownload(url, fileName)
-                    navigator.navigate(GalleryLandingRoute)
+                    navigator.navigate(CollectionLandingRoute)
                 }
             }
         }
@@ -298,7 +298,7 @@ internal fun QuickToolImageFinderScreen(
                                     .clip(RoundedCornerShape(Dp8))
                                     .onCustomClick {
                                         navigator.navigate(
-                                            route = GalleryContentDetailRoute(
+                                            route = CollectionContentDetailRoute(
                                                 contents = result.mapIndexed { contentIndex, contentEntity ->
                                                     Content(
                                                         id = contentIndex,

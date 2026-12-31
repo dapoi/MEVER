@@ -102,9 +102,9 @@ import com.dapascript.mever.core.common.util.fadingEdge
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
 import com.dapascript.mever.core.data.model.local.ArtEntity
 import com.dapascript.mever.core.navigation.helper.Navigator
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute.Content
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryLandingRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute.Content
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionLandingRoute
 import com.dapascript.mever.feature.quicktool.viewmodel.QuickToolArtImageViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -198,7 +198,7 @@ internal fun QuickToolArtImageScreen(
                     val timeStamp = changeToCurrentDate(currentTimeMillis())
                     val fileName = "MEVER_ART_${timeStamp}.jpg"
                     startDownload(url, fileName)
-                    navigator.navigate(GalleryLandingRoute)
+                    navigator.navigate(CollectionLandingRoute)
                 }
             }
         }
@@ -263,7 +263,7 @@ internal fun QuickToolArtImageScreen(
                         val initialIdx = currentList.indexOfFirst { it.id == art.id }.coerceAtLeast(0)
                         selectedArtwork = null
                         navigator.navigate(
-                            GalleryContentDetailRoute(
+                            CollectionContentDetailRoute(
                                 contents = currentList[initialIdx].let { selectedArt ->
                                     listOf(
                                         Content(
@@ -285,7 +285,7 @@ internal fun QuickToolArtImageScreen(
                         val fileName = "MEVER_ART_${art.id}_${timeStamp}.jpg"
                         startDownload(art.imageUrl, fileName)
                         selectedArtwork = null
-                        navigator.navigate(GalleryLandingRoute)
+                        navigator.navigate(CollectionLandingRoute)
                     }
                 )
             }

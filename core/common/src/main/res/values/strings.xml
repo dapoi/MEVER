@@ -36,6 +36,7 @@
     <string name="choose_source">Choose Source</string>
     <string name="choose_source_desc">Select a photo to remove its background or change it.</string>
     <string name="gallery">Gallery</string>
+    <string name="collection">Collection</string>
     <string name="settings">Settings</string>
     <string name="general">General</string>
     <string name="features">Features</string>

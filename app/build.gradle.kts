@@ -72,7 +72,7 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.data)
     implementation(projects.core.navigation)
-    implementation(projects.feature.gallery)
+    implementation(projects.feature.collection)
     implementation(projects.feature.home)
     implementation(projects.feature.quicktool)
     implementation(projects.feature.setting)

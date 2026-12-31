@@ -156,8 +156,8 @@ import com.dapascript.mever.core.common.util.onCustomClick
 import com.dapascript.mever.core.common.util.shareContent
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
 import com.dapascript.mever.core.navigation.helper.Navigator
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute
-import com.dapascript.mever.core.navigation.route.GalleryScreenRoute.GalleryContentDetailRoute.Content
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute
+import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute.Content
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingPaywallRoute
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolMediaOptimizerAttr.MediaOptimizationState
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolMediaOptimizerAttr.MediaOptimizationState.Failed
@@ -179,7 +179,7 @@ import androidx.compose.foundation.layout.Arrangement.Center as ArrangementCente
 @Composable
 internal fun QuickToolMediaOptimizerScreen(
     navigator: Navigator,
-    viewModel: QuickToolMediaOptimizerViewModel = hiltViewModel(),
+    viewModel: QuickToolMediaOptimizerViewModel = hiltViewModel()
 ) = with(viewModel) {
     val context = LocalContext.current
     val uiState = uiState.collectAsStateValue()
@@ -219,7 +219,7 @@ internal fun QuickToolMediaOptimizerScreen(
     val onPreviewMedia = remember(navigator) {
         { mediaUriOrPath: String, isVideo: Boolean ->
             navigator.navigate(
-                GalleryContentDetailRoute(
+                CollectionContentDetailRoute(
                     contents = listOf(
                         Content(
                             id = mediaUriOrPath.hashCode(),
@@ -1422,7 +1422,7 @@ private fun MediaOptimizerIdleStepsCard() {
             .padding(Dp16),
         verticalArrangement = spacedBy(Dp12)
     ) {
-        steps.forEachIndexed { index, (title, subtitle) ->
+        steps.forEachIndexed { index, [title, subtitle] ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = spacedBy(Dp12),

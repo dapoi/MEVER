@@ -36,6 +36,7 @@
     <string name="choose_source">Pilih Sumber</string>
     <string name="choose_source_desc">Pilih foto untuk menghapus atau mengubah latar belakang.</string>
     <string name="gallery">Galeri</string>
+    <string name="collection">Koleksi</string>
     <string name="settings">Pengaturan</string>
     <string name="general">Umum</string>
     <string name="features">Fitur</string>
