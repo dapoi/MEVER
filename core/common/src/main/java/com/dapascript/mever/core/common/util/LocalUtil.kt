@@ -1,6 +1,7 @@
 package com.dapascript.mever.core.common.util
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.dapascript.mever.core.common.ui.theme.MeverColors
 import com.dapascript.mever.core.common.ui.theme.MeverTypography
@@ -13,6 +14,7 @@ val LocalDeviceType = staticCompositionLocalOf { PHONE }
 val LocalTypography = staticCompositionLocalOf { MeverTypography() }
 val LocalIsDarkMode = staticCompositionLocalOf { false }
 val LocalThemePalette = staticCompositionLocalOf { CLASSIC }
+val LocalIsSystemSplashFinished = compositionLocalOf { true }
 
 private fun noLocalProvided(): Nothing {
     error("CompositionLocal LocalActivity not present")

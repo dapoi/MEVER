@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.MEVER" parent="Theme.AppCompat.DayNight.NoActionBar"/>
+    <style name="Theme.MEVER" parent="Theme.AppCompat.DayNight.NoActionBar" />
+
+    <style name="Theme.MEVER.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.MEVER</item>
+    </style>
 </resources>

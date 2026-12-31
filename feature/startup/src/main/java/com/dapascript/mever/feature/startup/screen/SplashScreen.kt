@@ -50,6 +50,7 @@ import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
 import com.dapascript.mever.core.common.ui.theme.MeverWhite
 import com.dapascript.mever.core.common.util.InAppUpdateManager
 import com.dapascript.mever.core.common.util.LocalActivity
+import com.dapascript.mever.core.common.util.LocalIsSystemSplashFinished
 import com.dapascript.mever.core.common.util.hideSystemBar
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
 import com.dapascript.mever.core.navigation.helper.Navigator
@@ -80,12 +81,14 @@ internal fun SplashScreen(
         val appConfigState = appConfigState.collectAsStateValue()
         val appVersion = getAppVersion.collectAsStateValue()
         val activity = LocalActivity.current
+        val isSystemSplashFinished = LocalIsSystemSplashFinished.current
         val resources = LocalResources.current
         val lifecycleOwner = LocalLifecycleOwner.current
         var showMaintenanceModal by remember { mutableStateOf(false) }
         var forceUpdateInProgress by remember { mutableStateOf(false) }
         var errorMessage by remember { mutableStateOf("") }
         var isAnimationStarted by remember { mutableStateOf(false) }
+        var isMinDisplayElapsed by remember { mutableStateOf(false) }
         val logoVisibleState = remember { MutableTransitionState(false) }
         val transition = rememberTransition(logoVisibleState, label = "SplashTransition")
         val contentAlpha = transition.animateFloat(
@@ -112,13 +115,20 @@ internal fun SplashScreen(
         }
 
         LaunchedEffect(Unit) {
-            delay(200.milliseconds)
-            isAnimationStarted = true
-            logoVisibleState.targetState = true
             getAppConfig()
         }
 
-        LaunchedEffect(appConfigState) {
+        LaunchedEffect(isSystemSplashFinished) {
+            if (isSystemSplashFinished) {
+                isAnimationStarted = true
+                logoVisibleState.targetState = true
+                delay(600.milliseconds)
+                isMinDisplayElapsed = true
+            }
+        }
+
+        LaunchedEffect(appConfigState, isMinDisplayElapsed) {
+            if (!isMinDisplayElapsed) return@LaunchedEffect
             appConfigState.handleUiState(
                 onSuccess = { response ->
                     if (response.enableMaintenance) {

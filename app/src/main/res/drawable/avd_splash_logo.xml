@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:drawable="@drawable/ic_splash_logo">
+
+    <!-- Expanding sonar ripple triggered when arrow lands in tray -->
+    <target android:name="ripple_ring">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:duration="420"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleX"
+                    android:startOffset="360"
+                    android:valueFrom="0.78"
+                    android:valueTo="1.24"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="420"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleY"
+                    android:startOffset="360"
+                    android:valueFrom="0.78"
+                    android:valueTo="1.24"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="ripple_path">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator
+                    android:duration="80"
+                    android:propertyName="strokeAlpha"
+                    android:startOffset="360"
+                    android:valueFrom="0.0"
+                    android:valueTo="0.45"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="340"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="strokeAlpha"
+                    android:valueFrom="0.45"
+                    android:valueTo="0.0"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- Soft halo springs in and pulses gently on impact -->
+    <target android:name="pulse_ring">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <set android:ordering="sequentially">
+                    <objectAnimator
+                        android:duration="360"
+                        android:interpolator="@android:interpolator/overshoot"
+                        android:propertyName="scaleX"
+                        android:valueFrom="0.55"
+                        android:valueTo="1.0"
+                        android:valueType="floatType" />
+                    <objectAnimator
+                        android:duration="140"
+                        android:interpolator="@android:interpolator/fast_out_slow_in"
+                        android:propertyName="scaleX"
+                        android:valueFrom="1.0"
+                        android:valueTo="1.06"
+                        android:valueType="floatType" />
+                    <objectAnimator
+                        android:duration="180"
+                        android:interpolator="@android:interpolator/fast_out_slow_in"
+                        android:propertyName="scaleX"
+                        android:valueFrom="1.06"
+                        android:valueTo="1.0"
+                        android:valueType="floatType" />
+                </set>
+                <set android:ordering="sequentially">
+                    <objectAnimator
+                        android:duration="360"
+                        android:interpolator="@android:interpolator/overshoot"
+                        android:propertyName="scaleY"
+                        android:valueFrom="0.55"
+                        android:valueTo="1.0"
+                        android:valueType="floatType" />
+                    <objectAnimator
+                        android:duration="140"
+                        android:interpolator="@android:interpolator/fast_out_slow_in"
+                        android:propertyName="scaleY"
+                        android:valueFrom="1.0"
+                        android:valueTo="1.06"
+                        android:valueType="floatType" />
+                    <objectAnimator
+                        android:duration="180"
+                        android:interpolator="@android:interpolator/fast_out_slow_in"
+                        android:propertyName="scaleY"
+                        android:valueFrom="1.06"
+                        android:valueTo="1.0"
+                        android:valueType="floatType" />
+                </set>
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- Download tray pops in, then cushions the arrow landing -->
+    <target android:name="tray_group">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:duration="320"
+                    android:interpolator="@android:interpolator/overshoot"
+                    android:propertyName="scaleX"
+                    android:valueFrom="0.62"
+                    android:valueTo="1.0"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="320"
+                    android:interpolator="@android:interpolator/overshoot"
+                    android:propertyName="scaleY"
+                    android:valueFrom="0.62"
+                    android:valueTo="1.0"
+                    android:valueType="floatType" />
+                <set android:ordering="sequentially">
+                    <objectAnimator
+                        android:duration="320"
+                        android:interpolator="@android:interpolator/fast_out_slow_in"
+                        android:propertyName="translateY"
+                        android:valueFrom="3.0"
+                        android:valueTo="0.0"
+                        android:valueType="floatType" />
+                    <objectAnimator
+                        android:duration="120"
+                        android:interpolator="@android:interpolator/fast_out_slow_in"
+                        android:propertyName="translateY"
+                        android:startOffset="40"
+                        android:valueFrom="0.0"
+                        android:valueTo="1.1"
+                        android:valueType="floatType" />
+                    <objectAnimator
+                        android:duration="180"
+                        android:interpolator="@android:interpolator/overshoot"
+                        android:propertyName="translateY"
+                        android:valueFrom="1.1"
+                        android:valueTo="0.0"
+                        android:valueType="floatType" />
+                </set>
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- Download arrow drops in with squash-and-stretch and rebounds smoothly -->
+    <target android:name="arrow_group">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <set android:ordering="sequentially">
+                    <objectAnimator
+                        android:duration="300"
+                        android:interpolator="@android:interpolator/fast_out_slow_in"
+                        android:propertyName="translateY"
+                        android:startOffset="80"
+                        android:valueFrom="-6.0"
+                        android:valueTo="1.4"
+                        android:valueType="floatType" />
+                    <objectAnimator
+                        android:duration="240"
+                        android:interpolator="@android:interpolator/overshoot"
+                        android:propertyName="translateY"
+                        android:valueFrom="1.4"
+                        android:valueTo="0.0"
+                        android:valueType="floatType" />
+                </set>
+                <set android:ordering="sequentially">
+                    <objectAnimator
+                        android:duration="300"
+                        android:interpolator="@android:interpolator/fast_out_slow_in"
+                        android:propertyName="scaleY"
+                        android:startOffset="80"
+                        android:valueFrom="1.12"
+                        android:valueTo="0.92"
+                        android:valueType="floatType" />
+                    <objectAnimator
+                        android:duration="240"
+                        android:interpolator="@android:interpolator/overshoot"
+                        android:propertyName="scaleY"
+                        android:valueFrom="0.92"
+                        android:valueTo="1.0"
+                        android:valueType="floatType" />
+                </set>
+                <set android:ordering="sequentially">
+                    <objectAnimator
+                        android:duration="300"
+                        android:interpolator="@android:interpolator/fast_out_slow_in"
+                        android:propertyName="scaleX"
+                        android:startOffset="80"
+                        android:valueFrom="0.92"
+                        android:valueTo="1.08"
+                        android:valueType="floatType" />
+                    <objectAnimator
+                        android:duration="240"
+                        android:interpolator="@android:interpolator/overshoot"
+                        android:propertyName="scaleX"
+                        android:valueFrom="1.08"
+                        android:valueTo="1.0"
+                        android:valueType="floatType" />
+                </set>
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

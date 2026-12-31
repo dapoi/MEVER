@@ -1,10 +1,15 @@
 package com.dapascript.mever.screen
 
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.content.Intent
 import android.content.Intent.ACTION_SEND
 import android.content.Intent.ACTION_VIEW
 import android.content.Intent.EXTRA_TEXT
 import android.os.Bundle
+import android.view.View
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import androidx.activity.SystemBarStyle.Companion.dark
 import androidx.activity.SystemBarStyle.Companion.light
 import androidx.activity.compose.setContent
@@ -29,7 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.core.animation.doOnEnd
 import androidx.core.net.toUri
+import androidx.core.splashscreen.SplashScreen
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.dapascript.mever.BuildConfig.ADMOB_ID
 import com.dapascript.mever.core.common.R
@@ -48,6 +56,7 @@ import com.dapascript.mever.core.common.util.DeviceType.PHONE
 import com.dapascript.mever.core.common.util.DeviceType.TABLET
 import com.dapascript.mever.core.common.util.LocalActivity
 import com.dapascript.mever.core.common.util.LocalDeviceType
+import com.dapascript.mever.core.common.util.LocalIsSystemSplashFinished
 import com.dapascript.mever.core.common.util.deeplink.DeeplinkConstant.Path.HOME
 import com.dapascript.mever.core.common.util.deeplink.DeeplinkConstant.Query.URL
 import com.dapascript.mever.core.common.util.deeplink.buildMeverDeeplink
@@ -63,8 +72,10 @@ import com.dapascript.mever.viewmodel.MainViewModel
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @AndroidEntryPoint
@@ -76,14 +87,25 @@ class MainActivity : AppCompatActivity() {
     private val viewModel: MainViewModel by viewModels()
     private var lastInteractionCheck = 0L
     private var hasIncomingDeeplink = false
+    private var isSystemSplashFinished by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        isSystemSplashFinished = savedInstanceState != null
+        configureSplashScreenExit(splashScreen)
         setupAdmob()
         hasIncomingDeeplink = setupIntent(intent = intent, isTriggerNavigation = false)
 
         setContent {
+            LaunchedEffect(Unit) {
+                if (isSystemSplashFinished.not()) {
+                    delay(1500.milliseconds)
+                    isSystemSplashFinished = true
+                }
+            }
+
             val themeType = viewModel.themeType.collectAsStateValue()
             val themePalette = viewModel.themePalette.collectAsStateValue()
             val isQuickNotifEnabled = viewModel.isQuickNotifEnabled.collectAsStateValue()
@@ -171,7 +193,8 @@ class MainActivity : AppCompatActivity() {
                 Surface(modifier = Modifier.fillMaxSize(), color = colors.whiteDark) {
                     CompositionLocalProvider(
                         LocalActivity provides this,
-                        LocalDeviceType provides deviceType
+                        LocalDeviceType provides deviceType,
+                        LocalIsSystemSplashFinished provides isSystemSplashFinished
                     ) {
                         MainNavigation(
                             navGraphs = navGraphs,
@@ -216,6 +239,59 @@ class MainActivity : AppCompatActivity() {
         if (currentTime - lastInteractionCheck > 1000L) {
             lastInteractionCheck = currentTime
             viewModel.updateInteractionTime()
+        }
+    }
+
+    private fun configureSplashScreenExit(splashScreen: SplashScreen) {
+        splashScreen.setOnExitAnimationListener { splashScreenView ->
+            val remainingDuration = if (
+                splashScreenView.iconAnimationDurationMillis > 0L &&
+                splashScreenView.iconAnimationStartMillis > 0L
+            ) {
+                val elapsed = System.currentTimeMillis() - splashScreenView.iconAnimationStartMillis
+                (splashScreenView.iconAnimationDurationMillis - elapsed).coerceIn(0L, 800L)
+            } else {
+                0L
+            }
+
+            val viewFadeOut = ObjectAnimator.ofFloat(
+                splashScreenView.view,
+                View.ALPHA,
+                1f,
+                0f
+            ).apply {
+                interpolator = DecelerateInterpolator()
+                duration = 180L
+            }
+
+            runCatching { splashScreenView.iconView }.getOrNull()?.let { iconView ->
+                val scaleX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 0.85f)
+                val scaleY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 0.85f)
+                val iconFade = ObjectAnimator.ofFloat(iconView, View.ALPHA, 1f, 0f)
+                val iconExit = AnimatorSet().apply {
+                    interpolator = AccelerateInterpolator()
+                    duration = 200L
+                    playTogether(scaleX, scaleY, iconFade)
+                }
+
+                viewFadeOut.startDelay = 100L
+                AnimatorSet().apply {
+                    startDelay = remainingDuration
+                    playTogether(iconExit, viewFadeOut)
+                    doOnEnd {
+                        splashScreenView.remove()
+                        isSystemSplashFinished = true
+                    }
+                    start()
+                }
+            } ?: viewFadeOut.apply {
+                startDelay = remainingDuration
+                doOnEnd {
+                    splashScreenView.remove()
+                    isSystemSplashFinished = true
+                }
+                start()
+            }
         }
     }
 

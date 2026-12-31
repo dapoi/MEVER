@@ -10,6 +10,7 @@ archCoreTesting = "2.2.0"
 chucker = "4.4.0"
 coil = "3.7.0"
 coreKtxVersion = "1.20.0"
+coreSplashscreen = "1.2.0"
 coroutinesTest = "1.11.0"
 dataStorePreferences = "1.3.0"
 firebaseCrashlytics = "21.1.1"
@@ -45,6 +46,7 @@ androidx-compose-materialWindow = { group = "androidx.compose.material3", name =
 androidx-compose-ui-tooling-debug = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtxVersion" }
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-lifecycle-viewmodel-navigation3 = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-navigation3", version.ref = "lifecycleViewmodelNav3" }
 androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "nav3" }
 androidx-navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "nav3" }
