@@ -35,7 +35,8 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
-import com.dapascript.mever.core.common.util.storage.StorageUtil.getMeverFolder
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
+import com.dapascript.mever.core.common.util.storage.StorageUtil.getDownloadFolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
@@ -465,6 +466,7 @@ object MediaOptimizerProcessor : MediaOptimizerEngine {
         context: Context,
         info: MediaInspectInfo,
         preset: OptimizationPreset,
+        downloadLocation: DownloadLocation,
         onProgress: (Float) -> Unit
     ): Result<OptimizationResult> {
         return when (info.mediaKind) {
@@ -472,6 +474,7 @@ object MediaOptimizerProcessor : MediaOptimizerEngine {
                 context = context,
                 info = info,
                 preset = preset,
+                downloadLocation = downloadLocation,
                 onProgress = onProgress
             )
 
@@ -479,6 +482,7 @@ object MediaOptimizerProcessor : MediaOptimizerEngine {
                 context = context,
                 info = info,
                 preset = preset,
+                downloadLocation = downloadLocation,
                 onProgress = onProgress
             )
         }
@@ -489,9 +493,10 @@ object MediaOptimizerProcessor : MediaOptimizerEngine {
         context: Context,
         info: MediaInspectInfo,
         preset: OptimizationPreset,
+        downloadLocation: DownloadLocation,
         onProgress: (Float) -> Unit
     ): Result<OptimizationResult> = runCatching {
-        val outputDir = getMeverFolder()
+        val outputDir = getDownloadFolder(downloadLocation)
         val baseName = "MEVER_HD_${changeToCurrentDate(System.currentTimeMillis())}"
         val tempFile = File(context.cacheDir, "${baseName}_tmp.mp4")
         if (tempFile.exists()) tempFile.delete()
@@ -740,6 +745,7 @@ object MediaOptimizerProcessor : MediaOptimizerEngine {
         context: Context,
         info: MediaInspectInfo,
         preset: OptimizationPreset,
+        downloadLocation: DownloadLocation,
         onProgress: (Float) -> Unit
     ): Result<OptimizationResult> = withContext(IO) {
         runCatching {
@@ -800,7 +806,7 @@ object MediaOptimizerProcessor : MediaOptimizerEngine {
 
             currentCoroutineContext().ensureActive()
             onProgress(0.88f)
-            val outputDir = getMeverFolder()
+            val outputDir = getDownloadFolder(downloadLocation)
             val baseName = "MEVER_HD_${changeToCurrentDate(System.currentTimeMillis())}"
             val finalFile = resolveUniqueFile(outputDir, baseName, "jpg")
 

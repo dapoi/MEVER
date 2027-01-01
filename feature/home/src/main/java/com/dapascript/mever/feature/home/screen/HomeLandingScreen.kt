@@ -571,7 +571,7 @@ private fun HomeLandingContent(
                         preparedTasks.forEachIndexed { index, task ->
                             val result = task.await()
                             if (result != null) {
-                                val (url, content, extension) = result
+                                val [url, content, extension] = result
                                 val timeStamp = changeToCurrentDate(currentTimeMillis())
                                 val fileName = content.fileName.ifEmpty {
                                     "MEVER_${timeStamp}_${index}${extension}"
@@ -764,7 +764,7 @@ private fun HomeLandingContent(
                         actionMenus = getListActionMenu(
                             resources = resources,
                             hasDownloadProgress = showBadge
-                        ).map { (name, resource) ->
+                        ).map { [name, resource] ->
                             ActionMenu(
                                 icon = resource,
                                 nameIcon = name,
@@ -1138,7 +1138,7 @@ private fun DownloaderSection(
                 ) {
                     Icon(
                         modifier = Modifier.size(Dp14),
-                        painter = painterResource(R.drawable.ic_download),
+                        painter = painterResource(R.drawable.ic_folder),
                         tint = colors.purpleSoftPurple,
                         contentDescription = null
                     )

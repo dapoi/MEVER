@@ -171,7 +171,8 @@ import com.dapascript.mever.core.common.util.onCustomClick
 import com.dapascript.mever.core.common.util.state.UiState.StateLoading
 import com.dapascript.mever.core.common.util.state.UiState.StateSuccess
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
-import com.dapascript.mever.core.common.util.syncToGallery
+import com.dapascript.mever.core.common.util.storage.StorageUtil.getDownloadFolder
+import com.dapascript.mever.core.common.util.syncFileToGallery
 import com.dapascript.mever.core.navigation.helper.Navigator
 import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute
 import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute.Content
@@ -208,6 +209,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
     val getButtonClickCount = getButtonClickCount.collectAsStateValue()
     val adsThreshold = adsThreshold.collectAsStateValue()
     val isProActive = isProActive.collectAsStateValue()
+    val downloadLocation = downloadLocation.collectAsStateValue()
 
     var permissionsToRequest by remember { mutableStateOf<List<String>>(emptyList()) }
     val isLoading = saveImageState is StateLoading
@@ -462,7 +464,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                 }
 
                 withContext(IO) {
-                    syncToGallery(context, fileName)
+                    syncFileToGallery(context, File(getDownloadFolder(downloadLocation), fileName))
                 }
             },
             onFailed = { message ->
@@ -1586,7 +1588,7 @@ private fun BgRemovalIdleStepsCard() {
             .padding(Dp16),
         verticalArrangement = spacedBy(Dp12)
     ) {
-        steps.forEachIndexed { index, (title, subtitle) ->
+        steps.forEachIndexed { index, [title, subtitle] ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = spacedBy(Dp12),

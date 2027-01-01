@@ -54,6 +54,7 @@ import com.ketch.Status.PROGRESS
 import com.ketch.Status.QUEUED
 import com.ketch.Status.STARTED
 import com.ketch.Status.SUCCESS
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.SupervisorJob
@@ -83,11 +84,18 @@ internal class MeverRepositoryImpl @Inject constructor(
     @Volatile
     private var cachedDownloadLocation = DownloadLocation()
 
+    private val downloadLocationReady = CompletableDeferred<DownloadLocation>()
+
     private val repositoryScope = CoroutineScope(SupervisorJob() + IO)
 
     init {
         repositoryScope.launch {
-            observeDownloadLocation().collect { cachedDownloadLocation = it }
+            observeDownloadLocation().collect { location ->
+                cachedDownloadLocation = location
+                if (downloadLocationReady.isCompleted.not()) {
+                    downloadLocationReady.complete(location)
+                }
+            }
         }
     }
 
@@ -184,14 +192,23 @@ internal class MeverRepositoryImpl @Inject constructor(
         thumbnail: String
     ) {
         val sanitized = sanitizeFilename(fileName)
-        val downloadFolder = getDownloadFolder(cachedDownloadLocation)
-        ketch.download(
-            url = url,
-            path = downloadFolder.path,
-            fileName = sanitized,
-            tag = tag,
-            metaData = encodeMetaData(thumbnail, fileName)
-        )
+        val enqueueDownload: (DownloadLocation) -> Unit = { location ->
+            val downloadFolder = getDownloadFolder(location)
+            ketch.download(
+                url = url,
+                path = downloadFolder.path,
+                fileName = sanitized,
+                tag = tag,
+                metaData = encodeMetaData(thumbnail, fileName)
+            )
+        }
+        if (downloadLocationReady.isCompleted) {
+            enqueueDownload(cachedDownloadLocation)
+        } else {
+            repositoryScope.launch {
+                enqueueDownload(downloadLocationReady.await())
+            }
+        }
     }
 
     override fun pauseDownload(id: Int) = ketch.pause(id)
@@ -211,13 +228,14 @@ internal class MeverRepositoryImpl @Inject constructor(
     override fun deleteAllDownloads() = ketch.clearAllDb(deleteFile = true)
 
     override suspend fun refreshDownloadDatabase() {
+        val fallbackLocation = downloadLocationReady.await()
         ketch.observeDownloads().take(1).collect { downloads ->
             val missingIds = withContext(IO) {
                 downloads
                     .filter {
                         if (it.status != SUCCESS) return@filter false
                         val folder = it.path.takeIf { path -> path.isNotBlank() }?.let(::File)
-                            ?: getDownloadFolder(cachedDownloadLocation)
+                            ?: getDownloadFolder(fallbackLocation)
                         File(folder, it.fileName).exists().not()
                     }
                     .map { it.id }
@@ -256,6 +274,9 @@ internal class MeverRepositoryImpl @Inject constructor(
             subFolder = location.sanitizedSubFolder
         )
         cachedDownloadLocation = sanitized
+        if (downloadLocationReady.isCompleted.not()) {
+            downloadLocationReady.complete(sanitized)
+        }
         dataStore.savePreference(KEY_DOWNLOAD_BASE_DIR, sanitized.baseDirectory.name)
         dataStore.savePreference(KEY_DOWNLOAD_SUBFOLDER, sanitized.sanitizedSubFolder)
     }

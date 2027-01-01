@@ -34,9 +34,7 @@ import android.os.Build.VERSION.SDK_INT
 import android.os.Build.VERSION_CODES.Q
 import android.os.Build.VERSION_CODES.TIRAMISU
 import android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-import android.os.Environment.DIRECTORY_DOWNLOADS
 import android.os.Environment.DIRECTORY_PICTURES
-import android.os.Environment.getExternalStoragePublicDirectory
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
@@ -65,7 +63,6 @@ import androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
 import androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 import coil3.imageLoader
 import com.dapascript.mever.core.common.R
-import com.dapascript.mever.core.common.util.storage.DownloadLocation
 import com.dapascript.mever.core.common.util.PlatformType.ALL
 import com.dapascript.mever.core.common.util.PlatformType.APPLE_MUSIC
 import com.dapascript.mever.core.common.util.PlatformType.CAPCUT
@@ -83,6 +80,8 @@ import com.dapascript.mever.core.common.util.PlatformType.VIDEY
 import com.dapascript.mever.core.common.util.PlatformType.X
 import com.dapascript.mever.core.common.util.PlatformType.YOUTUBE
 import com.dapascript.mever.core.common.util.PlatformType.YOUTUBE_MUSIC
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
+import com.dapascript.mever.core.common.util.storage.StorageUtil.getDownloadFolder
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -423,6 +422,7 @@ fun navigateToMeverFolder(
     context: Context,
     location: DownloadLocation = DownloadLocation()
 ) {
+    getDownloadFolder(location)
     val meverFolderUri = DocumentsContract.buildDocumentUri(
         "com.android.externalstorage.documents",
         location.documentsUriId
@@ -447,21 +447,9 @@ fun navigateToMeverFolder(
     }
 }
 
-fun syncToGallery(context: Context, fileName: String) {
-    val folder = File(getExternalStoragePublicDirectory(DIRECTORY_DOWNLOADS), "MEVER")
-    val file = File(folder, fileName)
-    if (file.exists()) {
-        MediaScannerConnection.scanFile(
-            context,
-            arrayOf(file.absolutePath),
-            null,
-            null
-        )
-    }
-}
-
 fun syncFileToGallery(context: Context, file: File) {
-    if (file.exists()) {
+    val hasNoMedia = file.parentFile?.let { File(it, ".nomedia").exists() } == true
+    if (file.exists() && hasNoMedia.not()) {
         MediaScannerConnection.scanFile(
             context,
             arrayOf(file.absolutePath),

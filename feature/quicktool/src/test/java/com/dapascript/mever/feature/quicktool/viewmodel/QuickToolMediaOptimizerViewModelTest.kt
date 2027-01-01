@@ -9,11 +9,14 @@ import com.dapascript.mever.core.common.util.MediaOptimizerEngine
 import com.dapascript.mever.core.common.util.MediaOptimizerProcessor
 import com.dapascript.mever.core.common.util.OptimizationPreset
 import com.dapascript.mever.core.common.util.OptimizationResult
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
+import com.dapascript.mever.core.data.repository.MeverRepository
 import com.dapascript.mever.core.data.repository.SubscriptionRepository
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolMediaOptimizerAttr.MediaOptimizationState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -42,6 +45,9 @@ class QuickToolMediaOptimizerViewModelTest {
 
     @Mock
     lateinit var context: Context
+
+    @Mock
+    lateinit var repository: MeverRepository
 
     @Mock
     lateinit var subscriptionRepository: SubscriptionRepository
@@ -80,10 +86,11 @@ class QuickToolMediaOptimizerViewModelTest {
     fun setUp() {
         MockitoAnnotations.openMocks(this)
         Dispatchers.setMain(testDispatcher)
+        whenever(repository.observeDownloadLocation()).thenReturn(flowOf(DownloadLocation()))
         whenever(subscriptionRepository.isProActive).thenReturn(MutableStateFlow(true))
         whenever(context.getString(R.string.invalid_media_error)).thenReturn("Invalid media")
         whenever(context.getString(R.string.optimization_failed)).thenReturn("Optimization failed")
-        viewModel = QuickToolMediaOptimizerViewModel(context, subscriptionRepository)
+        viewModel = QuickToolMediaOptimizerViewModel(context, repository, subscriptionRepository)
     }
 
     @After
@@ -253,6 +260,7 @@ class QuickToolMediaOptimizerViewModelTest {
             context: Context,
             info: MediaInspectInfo,
             preset: OptimizationPreset,
+            downloadLocation: DownloadLocation,
             onProgress: (Float) -> Unit
         ): Result<OptimizationResult> {
             onProgress(0.5f)

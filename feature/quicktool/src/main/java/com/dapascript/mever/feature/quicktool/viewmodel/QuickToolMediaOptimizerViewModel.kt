@@ -8,6 +8,8 @@ import com.dapascript.mever.core.common.base.BaseViewModel
 import com.dapascript.mever.core.common.util.MediaOptimizerEngine
 import com.dapascript.mever.core.common.util.MediaOptimizerProcessor
 import com.dapascript.mever.core.common.util.OptimizationPreset
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
+import com.dapascript.mever.core.data.repository.MeverRepository
 import com.dapascript.mever.core.data.repository.SubscriptionRepository
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolMediaOptimizerAttr.MediaOptimizationState
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolMediaOptimizerAttr.MediaOptimizerUiState
@@ -16,7 +18,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,12 +29,19 @@ import javax.inject.Inject
 @HiltViewModel
 internal class QuickToolMediaOptimizerViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val repository: MeverRepository,
     subscriptionRepository: SubscriptionRepository
 ) : BaseViewModel() {
 
     internal var engine: MediaOptimizerEngine = MediaOptimizerProcessor
 
     val isProActive = subscriptionRepository.isProActive
+
+    val downloadLocation = repository.observeDownloadLocation().stateIn(
+        scope = viewModelScope,
+        started = WhileSubscribed(),
+        initialValue = DownloadLocation()
+    )
 
     private val _uiState = MutableStateFlow(MediaOptimizerUiState())
     val uiState = _uiState.asStateFlow()
@@ -115,10 +127,12 @@ internal class QuickToolMediaOptimizerViewModel @Inject constructor(
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
             try {
+                val targetLocation = repository.observeDownloadLocation().first()
                 engine.optimizeMedia(
                     context = context,
                     info = media,
                     preset = state.selectedPreset,
+                    downloadLocation = targetLocation,
                     onProgress = { progress ->
                         _uiState.update { current ->
                             if (current.optimizationState is MediaOptimizationState.Optimizing) {

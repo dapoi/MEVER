@@ -151,7 +151,8 @@ import com.dapascript.mever.core.common.util.OptimizationPreset.HIGH_QUALITY
 import com.dapascript.mever.core.common.util.OptimizationResult
 import com.dapascript.mever.core.common.util.convertToTimeFormat
 import com.dapascript.mever.core.common.util.getTwoDecimals
-import com.dapascript.mever.core.common.util.navigateToSystemGallery
+import com.dapascript.mever.core.common.util.navigateToMeverFolder
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
 import com.dapascript.mever.core.common.util.onCustomClick
 import com.dapascript.mever.core.common.util.shareContent
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
@@ -184,6 +185,7 @@ internal fun QuickToolMediaOptimizerScreen(
     val context = LocalContext.current
     val uiState = uiState.collectAsStateValue()
     val isProActive = isProActive.collectAsStateValue()
+    val downloadLocation = downloadLocation.collectAsStateValue()
     var showCancelExitConfirmation by remember { mutableStateOf(value = false) }
     val mediaPickerLauncher = rememberLauncherForActivityResult(
         contract = PickVisualMedia()
@@ -262,6 +264,7 @@ internal fun QuickToolMediaOptimizerScreen(
     MediaOptimizerContent(
         uiState = uiState,
         isProActive = isProActive,
+        downloadLocation = downloadLocation,
         onBack = onBack,
         onPickMedia = onPickMedia,
         onSelectPreset = ::selectPreset,
@@ -277,6 +280,7 @@ internal fun QuickToolMediaOptimizerScreen(
 internal fun MediaOptimizerContent(
     uiState: MediaOptimizerUiState,
     isProActive: Boolean,
+    downloadLocation: DownloadLocation,
     onBack: () -> Unit,
     onPickMedia: () -> Unit,
     onSelectPreset: (OptimizationPreset) -> Unit,
@@ -302,6 +306,7 @@ internal fun MediaOptimizerContent(
         MediaOptimizerBody(
             uiState = uiState,
             isProActive = isProActive,
+            downloadLocation = downloadLocation,
             listState = listState,
             isCollapsed = isCollapsed,
             onPickMedia = onPickMedia,
@@ -319,6 +324,7 @@ internal fun MediaOptimizerContent(
 internal fun MediaOptimizerBody(
     uiState: MediaOptimizerUiState,
     isProActive: Boolean,
+    downloadLocation: DownloadLocation,
     listState: LazyListState,
     isCollapsed: Boolean,
     onPickMedia: () -> Unit,
@@ -426,6 +432,7 @@ internal fun MediaOptimizerBody(
                                 .fillMaxWidth()
                                 .padding(start = Dp24, end = Dp24, top = Dp16),
                             uiState = uiState,
+                            downloadLocation = downloadLocation,
                             onPickMedia = onPickMedia,
                             onClear = onClear,
                             onSelectPreset = onSelectPreset,
@@ -438,6 +445,7 @@ internal fun MediaOptimizerBody(
                                 .padding(start = Dp24, end = Dp24, top = Dp16),
                             uiState = uiState,
                             isProActive = isProActive,
+                            downloadLocation = downloadLocation,
                             onPickMedia = onPickMedia,
                             onSelectPreset = onSelectPreset,
                             onOptimize = onOptimize,
@@ -469,6 +477,7 @@ internal fun MediaOptimizerBody(
 @Composable
 private fun PhoneStudioLayout(
     uiState: MediaOptimizerUiState,
+    downloadLocation: DownloadLocation,
     onPickMedia: () -> Unit,
     onClear: () -> Unit,
     onSelectPreset: (OptimizationPreset) -> Unit,
@@ -489,6 +498,7 @@ private fun PhoneStudioLayout(
         )
         MediaStudioControls(
             uiState = uiState,
+            downloadLocation = downloadLocation,
             onSelectPreset = onSelectPreset
         )
     }
@@ -498,6 +508,7 @@ private fun PhoneStudioLayout(
 private fun TabletStudioLayout(
     uiState: MediaOptimizerUiState,
     isProActive: Boolean,
+    downloadLocation: DownloadLocation,
     onPickMedia: () -> Unit,
     onSelectPreset: (OptimizationPreset) -> Unit,
     onOptimize: () -> Unit,
@@ -527,6 +538,7 @@ private fun TabletStudioLayout(
         ) {
             MediaStudioControls(
                 uiState = uiState,
+                downloadLocation = downloadLocation,
                 onSelectPreset = onSelectPreset
             )
             OptimizerActionButtons(
@@ -545,6 +557,7 @@ private fun TabletStudioLayout(
 @Composable
 private fun MediaStudioControls(
     uiState: MediaOptimizerUiState,
+    downloadLocation: DownloadLocation,
     onSelectPreset: (OptimizationPreset) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
@@ -590,7 +603,10 @@ private fun MediaStudioControls(
                 }
 
                 is Success -> {
-                    ResultComparisonCard(result = state.result)
+                    ResultComparisonCard(
+                        result = state.result,
+                        downloadLocation = downloadLocation
+                    )
                 }
 
                 is Failed -> {
@@ -1623,7 +1639,10 @@ private fun PresetOptionRow(
 }
 
 @Composable
-private fun ResultComparisonCard(result: OptimizationResult) {
+private fun ResultComparisonCard(
+    result: OptimizationResult,
+    downloadLocation: DownloadLocation
+) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(Dp24)
     val accent = colors.purpleSoftPurple
@@ -1786,7 +1805,7 @@ private fun ResultComparisonCard(result: OptimizationResult) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(Dp8))
-                                .clickable { navigateToSystemGallery(context) }
+                                .clickable { navigateToMeverFolder(context, downloadLocation) }
                                 .padding(vertical = Dp2),
                             horizontalArrangement = SpaceBetween,
                             verticalAlignment = CenterVertically
@@ -1801,7 +1820,7 @@ private fun ResultComparisonCard(result: OptimizationResult) {
                                 horizontalArrangement = spacedBy(Dp4)
                             ) {
                                 Text(
-                                    text = "Downloads/MEVER",
+                                    text = downloadLocation.displayPath,
                                     style = typography.labelBold1,
                                     color = accent,
                                     maxLines = 1

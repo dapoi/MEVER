@@ -18,7 +18,8 @@ import com.dapascript.mever.core.common.util.state.UiState.StateFailed
 import com.dapascript.mever.core.common.util.state.UiState.StateInitial
 import com.dapascript.mever.core.common.util.state.UiState.StateLoading
 import com.dapascript.mever.core.common.util.state.UiState.StateSuccess
-import com.dapascript.mever.core.common.util.storage.StorageUtil.getMeverFolder
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
+import com.dapascript.mever.core.common.util.storage.StorageUtil.getDownloadFolder
 import com.dapascript.mever.core.data.repository.MeverRepository
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolAiBackgroundRemovalAttr.BgRemovalType
 import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolAiBackgroundRemovalAttr.BgRemovalType.CustomColor
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
@@ -70,6 +72,12 @@ internal class QuickToolAiBackgroundRemovalViewModel @Inject constructor(
         scope = viewModelScope,
         started = WhileSubscribed(),
         initialValue = 3
+    )
+
+    val downloadLocation = repository.observeDownloadLocation().stateIn(
+        scope = viewModelScope,
+        started = WhileSubscribed(),
+        initialValue = DownloadLocation()
     )
 
     private val _backgroundRemovalState = MutableStateFlow<UiState<Bitmap>>(StateInitial)
@@ -207,7 +215,8 @@ internal class QuickToolAiBackgroundRemovalViewModel @Inject constructor(
     }
 
     private suspend fun saveImageLocally(bitmap: Bitmap, fileName: String) {
-        val destFile = File(getMeverFolder(), fileName)
+        val location = repository.observeDownloadLocation().first()
+        val destFile = File(getDownloadFolder(location), fileName)
         val isSuccess = withContext(IO) {
             saveBitmapToFile(bitmap, destFile, true)
         }
