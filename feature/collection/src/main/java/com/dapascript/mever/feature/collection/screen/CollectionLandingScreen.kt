@@ -65,10 +65,8 @@ import com.dapascript.mever.core.common.ui.component.MeverButton
 import com.dapascript.mever.core.common.ui.component.MeverCard
 import com.dapascript.mever.core.common.ui.component.MeverCardShimmer
 import com.dapascript.mever.core.common.ui.component.MeverDialog
-import com.dapascript.mever.core.common.ui.component.MeverDownloadLocationDialog
 import com.dapascript.mever.core.common.ui.component.MeverEmptyItem
 import com.dapascript.mever.core.common.ui.component.MeverPopupDropDownMenu
-import com.dapascript.mever.core.common.ui.component.MeverSavedLocationRow
 import com.dapascript.mever.core.common.ui.component.MeverSnackbar
 import com.dapascript.mever.core.common.ui.component.meverShimmer
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
@@ -96,16 +94,13 @@ import com.dapascript.mever.core.common.util.PlatformType.EXPLORE
 import com.dapascript.mever.core.common.util.fadingEdge
 import com.dapascript.mever.core.common.util.isMusic
 import com.dapascript.mever.core.common.util.isVideo
-import com.dapascript.mever.core.common.util.navigateToMeverFolder
 import com.dapascript.mever.core.common.util.navigateToMusic
 import com.dapascript.mever.core.common.util.shareContent
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
-import com.dapascript.mever.core.common.util.storage.DownloadLocation
 import com.dapascript.mever.core.common.util.syncFileToGallery
 import com.dapascript.mever.core.navigation.helper.Navigator
 import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute
 import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute.Content
-import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingLandingRoute
 import com.dapascript.mever.feature.collection.screen.attr.CollectionLandingScreenAttr.CollectionActionMenu
 import com.dapascript.mever.feature.collection.screen.attr.CollectionLandingScreenAttr.CollectionActionMenu.DELETE_ALL
 import com.dapascript.mever.feature.collection.screen.attr.CollectionLandingScreenAttr.CollectionActionMenu.DELETE_SELECTED
@@ -147,7 +142,6 @@ internal fun CollectionLandingScreen(
     val isInitialLoading = isInitialLoading.collectAsStateValue()
     val isFilterLoading = isFilterLoading.collectAsStateValue()
     val allDownloads = downloadList.collectAsStateValue()
-    val downloadLocation = downloadLocation.collectAsStateValue()
     val isAnyDownloadActive = isAnyDownloadActive.collectAsStateValue()
     val platformTypes = platformTypes.collectAsStateValue()
     val selectedItems = selectedItems.collectAsStateValue()
@@ -158,7 +152,6 @@ internal fun CollectionLandingScreen(
     var showFailedDialog by remember { mutableStateOf<Int?>(null) }
     var showDeleteDialog by remember { mutableStateOf<List<Int>?>(null) }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
-    var showDownloadLocationDialog by remember { mutableStateOf(false) }
     var showDropDownMenu by remember { mutableStateOf(false) }
     var isSelectedAll by remember { mutableStateOf(false) }
     var snackbarMessage by remember { mutableStateOf("") }
@@ -333,7 +326,6 @@ internal fun CollectionLandingScreen(
                 selectedItems = selectedItems,
                 platformTypes = if (showFilter) platformTypes else emptyList(),
                 filteredDownloads = paginatedDownloads,
-                downloadLocation = downloadLocation,
                 canLoadMore = canLoadMore,
                 isLoadingMore = isLoadingMore,
                 isFilterLoading = isFilterLoading,
@@ -414,7 +406,6 @@ internal fun CollectionLandingScreen(
                     )
                 },
                 onClickSelectedItem = { toggleSelection(it) },
-                onClickSavedLocation = { showDownloadLocationDialog = true },
                 onSetTitleHeight = { titleHeight = it }
             )
         }
@@ -428,16 +419,6 @@ internal fun CollectionLandingScreen(
                 itemCount = initialShimmerCount
             )
         }
-
-        MeverDownloadLocationDialog(
-            showDialog = showDownloadLocationDialog,
-            currentLocation = downloadLocation,
-            onOpenFolder = { navigateToMeverFolder(context, downloadLocation) },
-            onChangeLocation = {
-                navigator.navigate(SettingLandingRoute(showDownloadLocationDialog = true))
-            },
-            onDismiss = { showDownloadLocationDialog = false }
-        )
 
         MeverDialog(
             showDialog = showDeleteAllDialog,
@@ -515,7 +496,6 @@ private fun CollectionContentSection(
     selectedItems: Set<DownloadModel>,
     platformTypes: List<PlatformType>,
     filteredDownloads: List<DownloadModel>?,
-    downloadLocation: DownloadLocation,
     modifier: Modifier = Modifier,
     canLoadMore: Boolean = false,
     isLoadingMore: Boolean = false,
@@ -528,7 +508,6 @@ private fun CollectionContentSection(
     onClickLong: (DownloadModel) -> Unit,
     onClickShare: (DownloadModel) -> Unit,
     onClickSelectedItem: (DownloadModel) -> Unit,
-    onClickSavedLocation: () -> Unit,
     onSetTitleHeight: (Int) -> Unit
 ) {
     val deviceType = LocalDeviceType.current
@@ -573,21 +552,14 @@ private fun CollectionContentSection(
                     ) {
                         if (showSelector.not()) {
                             item {
-                                Column(
-                                    modifier = Modifier.padding(top = Dp16, start = Dp24, end = Dp24),
-                                    verticalArrangement = spacedBy(Dp8)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.collection),
-                                        style = typography.h2.copy(fontSize = Sp32),
-                                        color = colors.blackWhite,
-                                        modifier = Modifier.onGloballyPositioned { onSetTitleHeight(it.size.height) }
-                                    )
-                                    MeverSavedLocationRow(
-                                        location = downloadLocation.displayPath,
-                                        onClick = onClickSavedLocation
-                                    )
-                                }
+                                Text(
+                                    text = stringResource(R.string.collection),
+                                    style = typography.h2.copy(fontSize = Sp32),
+                                    color = colors.blackWhite,
+                                    modifier = Modifier
+                                        .padding(top = Dp16, start = Dp24, end = Dp24)
+                                        .onGloballyPositioned { onSetTitleHeight(it.size.height) }
+                                )
                             }
                         }
                         stickyHeader {
@@ -680,21 +652,14 @@ private fun CollectionContentSection(
                     ) {
                         if (showSelector.not()) {
                             item {
-                                Column(
-                                    modifier = Modifier.padding(top = Dp16, start = Dp24, end = Dp24),
-                                    verticalArrangement = spacedBy(Dp8)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.collection),
-                                        style = typography.h2.copy(fontSize = Sp32),
-                                        color = colors.blackWhite,
-                                        modifier = Modifier.onGloballyPositioned { onSetTitleHeight(it.size.height) }
-                                    )
-                                    MeverSavedLocationRow(
-                                        location = downloadLocation.displayPath,
-                                        onClick = onClickSavedLocation
-                                    )
-                                }
+                                Text(
+                                    text = stringResource(R.string.collection),
+                                    style = typography.h2.copy(fontSize = Sp32),
+                                    color = colors.blackWhite,
+                                    modifier = Modifier
+                                        .padding(top = Dp16, start = Dp24, end = Dp24)
+                                        .onGloballyPositioned { onSetTitleHeight(it.size.height) }
+                                )
                             }
                         }
                         stickyHeader {
