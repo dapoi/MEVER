@@ -76,6 +76,12 @@ internal object SettingLandingAttr {
                         icon = R.drawable.ic_hide_gallery,
                         iconBackgroundColor = MeverCreamPink
                     ),
+                    SubMenu(
+                        leadingTitle = getString(R.string.download_location),
+                        icon = R.drawable.ic_folder,
+                        iconBackgroundColor = MeverLightBlue,
+                        trailingTitle = ""
+                    ),
                 )
             ),
             if (isProActive.not()) SettingMenus(

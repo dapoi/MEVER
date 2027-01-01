@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,17 +36,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import com.dapascript.mever.core.common.ui.component.MeverTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -62,19 +56,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.BottomCenter
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale.Companion.Fit
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -96,20 +89,23 @@ import com.dapascript.mever.core.common.ui.component.MeverCard
 import com.dapascript.mever.core.common.ui.component.MeverCardShimmer
 import com.dapascript.mever.core.common.ui.component.MeverDeclinedPermissionDialog
 import com.dapascript.mever.core.common.ui.component.MeverDialog
+import com.dapascript.mever.core.common.ui.component.MeverDownloadLocationDialog
 import com.dapascript.mever.core.common.ui.component.MeverEmptyItem
 import com.dapascript.mever.core.common.ui.component.MeverFeatureCard
 import com.dapascript.mever.core.common.ui.component.MeverIcon
 import com.dapascript.mever.core.common.ui.component.MeverPermissionHandler
 import com.dapascript.mever.core.common.ui.component.MeverSnackbar
+import com.dapascript.mever.core.common.ui.component.MeverTextField
 import com.dapascript.mever.core.common.ui.component.MeverTopBar
 import com.dapascript.mever.core.common.ui.component.rememberInterstitialAd
 import com.dapascript.mever.core.common.ui.component.showShadow
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp10
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp14
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp150
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp2
-import com.dapascript.mever.core.common.ui.theme.Dimens.Dp20
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp24
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp4
@@ -140,7 +136,6 @@ import com.dapascript.mever.core.common.util.PlatformType.X
 import com.dapascript.mever.core.common.util.PlatformType.YOUTUBE
 import com.dapascript.mever.core.common.util.PlatformType.YOUTUBE_MUSIC
 import com.dapascript.mever.core.common.util.changeToCurrentDate
-import com.dapascript.mever.core.common.util.clearFocusOnKeyboardDismiss
 import com.dapascript.mever.core.common.util.deeplink.DeeplinkNotificationManager.NOTIFICATION_ID
 import com.dapascript.mever.core.common.util.fadingEdge
 import com.dapascript.mever.core.common.util.getDoodleHeaderDrawable
@@ -151,16 +146,18 @@ import com.dapascript.mever.core.common.util.highlightText
 import com.dapascript.mever.core.common.util.isMusic
 import com.dapascript.mever.core.common.util.isVideo
 import com.dapascript.mever.core.common.util.navigateToAppSettings
+import com.dapascript.mever.core.common.util.navigateToMeverFolder
 import com.dapascript.mever.core.common.util.navigateToMusic
 import com.dapascript.mever.core.common.util.onClickWithAds
 import com.dapascript.mever.core.common.util.onCustomClick
 import com.dapascript.mever.core.common.util.pasteFromClipboard
 import com.dapascript.mever.core.common.util.shareContent
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
 import com.dapascript.mever.core.common.util.storage.StorageUtil.StorageInfo
 import com.dapascript.mever.core.common.util.storage.StorageUtil.getStorageInfo
 import com.dapascript.mever.core.common.util.storage.StorageUtil.isStorageFull
-import com.dapascript.mever.core.common.util.syncToGallery
+import com.dapascript.mever.core.common.util.syncFileToGallery
 import com.dapascript.mever.core.data.deeplink.event.DeeplinkEvent
 import com.dapascript.mever.core.data.deeplink.event.DeeplinkEvent.DownloadResult
 import com.dapascript.mever.core.data.deeplink.event.DeeplinkEvent.ImageGenerator
@@ -181,7 +178,6 @@ import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickTool
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.REMOVE_BG
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolLandingRoute.FeatureCard.QuickToolType.WA
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingLandingRoute
-import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingPaywallRoute
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingQuickDownloadRoute
 import com.dapascript.mever.feature.home.screen.component.HandleBottomSheetDownload
 import com.dapascript.mever.feature.home.screen.component.HandleBottomSheetPlatformSupport
@@ -375,6 +371,7 @@ private fun HomeLandingContent(
     val downloaderResponseState = downloaderResponseState.collectAsStateValue()
     val youtubeResolutions = youtubeResolutions.collectAsStateValue()
     val showSupportedPlatform = showSupportedPlatform.collectAsStateValue()
+    val downloadLocation = downloadLocation.collectAsStateValue()
     val isImageAiEnabled = isImageAiEnabled.collectAsStateValue()
     val isGoImgEnabled = isGoImgEnabled.collectAsStateValue()
     val deeplinkEvent = deeplinkEvent.collectAsStateValue()
@@ -392,6 +389,7 @@ private fun HomeLandingContent(
     var showFailedDialog by remember { mutableStateOf<Int?>(null) }
     var showUnsupportedYouTubeDialog by remember { mutableStateOf(false) }
     var showPlatformSupportDialog by remember { mutableStateOf(false) }
+    var showDownloadLocationDialog by remember { mutableStateOf(false) }
     var isStorageFull by remember { mutableStateOf(false) }
     var isPlaylistNotSupported by remember { mutableStateOf(false) }
     var loadingItemIndex by remember { mutableStateOf<Int?>(null) }
@@ -452,9 +450,9 @@ private fun HomeLandingContent(
         downloadList
             ?.filter { it.status == SUCCESS && it.id !in syncedItems }
             ?.forEach {
-                syncToGallery(
+                syncFileToGallery(
                     context,
-                    it.fileName
+                    File(it.path)
                 )
                 syncedItems.add(it.id)
             }
@@ -534,6 +532,8 @@ private fun HomeLandingContent(
         isInPreview = isInPreview,
         loadingItemIndex = loadingItemIndex,
         isProActive = isProActive,
+        downloadLocation = downloadLocation,
+        onClickSavedLocation = { showDownloadLocationDialog = true },
         onClickDownload = { urls ->
             isDownloadProcessing = true
             scope.launch {
@@ -657,6 +657,16 @@ private fun HomeLandingContent(
         showPlatformSupportDialog = showPlatformSupportDialog,
         youtubeResolutions = youtubeResolutions,
         onDismiss = { showPlatformSupportDialog = false }
+    )
+
+    MeverDownloadLocationDialog(
+        showDialog = showDownloadLocationDialog,
+        currentLocation = downloadLocation,
+        onOpenFolder = { navigateToMeverFolder(context, downloadLocation) },
+        onChangeLocation = {
+            navigator.navigate(SettingLandingRoute(showDownloadLocationDialog = true))
+        },
+        onDismiss = { showDownloadLocationDialog = false }
     )
 
     MeverDialog(
@@ -785,6 +795,7 @@ private fun HomeLandingContent(
                         context = context,
                         isLoading = showLoading,
                         showSupportedPlatform = showSupportedPlatform,
+                        downloadLocation = downloadLocation,
                         getButtonClickCount = getButtonClickCount,
                         adsThreshold = adsThreshold,
                         onIncrementClickCount = { incrementClickCount() },
@@ -794,6 +805,7 @@ private fun HomeLandingContent(
                             urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
                         },
                         onClickSeeSupportedPlatform = { showPlatformSupportDialog = true },
+                        onClickSavedLocation = { showDownloadLocationDialog = true },
                         onClickDownload = { url ->
                             checkStoragePermissions = getStoragePermission()
                             urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
@@ -851,6 +863,7 @@ private fun HomeLandingContent(
                                 context = context,
                                 isLoading = showLoading,
                                 showSupportedPlatform = showSupportedPlatform,
+                                downloadLocation = downloadLocation,
                                 getButtonClickCount = getButtonClickCount,
                                 adsThreshold = adsThreshold,
                                 onIncrementClickCount = { incrementClickCount() },
@@ -860,6 +873,7 @@ private fun HomeLandingContent(
                                     urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
                                 },
                                 onClickSeeSupportedPlatform = { showPlatformSupportDialog = true },
+                                onClickSavedLocation = { showDownloadLocationDialog = true },
                                 onClickDownload = { url ->
                                     checkStoragePermissions = getStoragePermission()
                                     urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
@@ -963,6 +977,7 @@ private fun HeaderSection(modifier: Modifier = Modifier) {
 private fun DownloaderSection(
     context: Context,
     showSupportedPlatform: Boolean,
+    downloadLocation: DownloadLocation,
     isLoading: Boolean,
     getButtonClickCount: Int,
     adsThreshold: Int,
@@ -971,6 +986,7 @@ private fun DownloaderSection(
     onIncrementClickCount: () -> Unit,
     onShowAds: (String) -> Unit,
     onClickSeeSupportedPlatform: () -> Unit,
+    onClickSavedLocation: () -> Unit,
     onClickDownload: (String) -> Unit
 ) {
     val urlState = urlProvider()
@@ -982,127 +998,172 @@ private fun DownloaderSection(
         colors = CardDefaults.cardColors(containerColor = colors.whiteDarkGray),
         elevation = CardDefaults.cardElevation(defaultElevation = Dp2)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(vertical = Dp16, horizontal = Dp12),
-            verticalArrangement = ArrangementCenter
-        ) {
-            MeverTextField(
-                context = context,
-                state = urlState,
-                modifier = Modifier.fillMaxWidth(),
-                showBackgroundAndShadow = false,
-                leadingContent = {
-                    Box(
-                        modifier = Modifier
-                            .size(Dp40)
-                            .clip(CircleShape)
-                            .background(colors.lightSoftPurpleDark),
-                        contentAlignment = Center
-                    ) {
-                        Icon(
-                            modifier = Modifier.clickable {
-                                pasteFromClipboard(context)?.let { urlState.setTextAndPlaceCursorAtEnd(it) }
-                            },
-                            painter = painterResource(id = R.drawable.ic_link),
-                            tint = colors.alwaysPurple,
-                            contentDescription = null
-                        )
-                    }
-                },
-                trailingContent = {
-                    MeverButton(
-                        modifier = Modifier.size(Dp40),
-                        title = "",
-                        buttonType = Filled(
-                            backgroundColor = colors.alwaysPurple,
-                            contentColor = colors.alwaysWhiteBlack
-                        ),
-                        shape = CircleShape,
-                        isEnabled = getPlatformType(urlText.trim()) != ALL && isLoading.not(),
-                        isLoading = isLoading
-                    ) {
-                        onClickWithAds(
-                            buttonClickCount = getButtonClickCount,
-                            adsThreshold = adsThreshold,
-                            onIncrementClickCount = { onIncrementClickCount() },
-                            onShowAds = { onShowAds(urlText.trim()) },
-                            onClickAction = { if (isLoading.not()) onClickDownload(urlText.trim()) }
-                        )
-                    }
-                }
-            )
-            if (showSupportedPlatform) {
-                HorizontalDivider(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = Dp16),
-                    thickness = DpHalf,
-                    color = colors.lightGrayGray
-                )
-                Row(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = Dp16, horizontal = Dp12),
+                verticalArrangement = ArrangementCenter
+            ) {
+                MeverTextField(
+                    context = context,
+                    state = urlState,
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = CenterVertically,
-                    horizontalArrangement = SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.platforms_supported),
-                        style = typography.label3,
-                        color = colors.alwaysGray
+                    showBackgroundAndShadow = false,
+                    leadingContent = {
+                        Box(
+                            modifier = Modifier
+                                .size(Dp40)
+                                .clip(CircleShape)
+                                .background(colors.lightSoftPurpleDark),
+                            contentAlignment = Center
+                        ) {
+                            Icon(
+                                modifier = Modifier.clickable {
+                                    pasteFromClipboard(context)?.let { urlState.setTextAndPlaceCursorAtEnd(it) }
+                                },
+                                painter = painterResource(id = R.drawable.ic_link),
+                                tint = colors.alwaysPurple,
+                                contentDescription = null
+                            )
+                        }
+                    },
+                    trailingContent = {
+                        MeverButton(
+                            modifier = Modifier.size(Dp40),
+                            title = "",
+                            buttonType = Filled(
+                                backgroundColor = colors.alwaysPurple,
+                                contentColor = colors.alwaysWhiteBlack
+                            ),
+                            shape = CircleShape,
+                            isEnabled = getPlatformType(urlText.trim()) != ALL && isLoading.not(),
+                            isLoading = isLoading
+                        ) {
+                            onClickWithAds(
+                                buttonClickCount = getButtonClickCount,
+                                adsThreshold = adsThreshold,
+                                onIncrementClickCount = { onIncrementClickCount() },
+                                onShowAds = { onShowAds(urlText.trim()) },
+                                onClickAction = { if (isLoading.not()) onClickDownload(urlText.trim()) }
+                            )
+                        }
+                    }
+                )
+                if (showSupportedPlatform) {
+                    HorizontalDivider(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = Dp16),
+                        thickness = DpHalf,
+                        color = colors.lightGrayGray
                     )
                     Row(
-                        modifier = Modifier.onCustomClick { onClickSeeSupportedPlatform() },
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = CenterVertically,
-                        horizontalArrangement = spacedBy(Dp16)
+                        horizontalArrangement = SpaceBetween
                     ) {
-                        Row(horizontalArrangement = spacedBy(Dp6)) {
-                            val displayedPlatforms = listOf(
-                                FACEBOOK,
-                                INSTAGRAM,
-                                TIKTOK,
-                                X,
-                                PINTEREST
-                            )
-                            val otherCount = PlatformType.entries.count {
-                                it !in displayedPlatforms && it !in listOf(
-                                    AI,
-                                    ALL,
-                                    EXPLORE,
-                                    YOUTUBE,
-                                    YOUTUBE_MUSIC,
-                                    DOUYIN
+                        Text(
+                            text = stringResource(R.string.platforms_supported),
+                            style = typography.label3,
+                            color = colors.alwaysGray
+                        )
+                        Row(
+                            modifier = Modifier.onCustomClick { onClickSeeSupportedPlatform() },
+                            verticalAlignment = CenterVertically,
+                            horizontalArrangement = spacedBy(Dp16)
+                        ) {
+                            Row(horizontalArrangement = spacedBy(Dp6)) {
+                                val displayedPlatforms = listOf(
+                                    FACEBOOK,
+                                    INSTAGRAM,
+                                    TIKTOK,
+                                    X,
+                                    PINTEREST
                                 )
-                            }
+                                val otherCount = PlatformType.entries.count {
+                                    it !in displayedPlatforms && it !in listOf(
+                                        AI,
+                                        ALL,
+                                        EXPLORE,
+                                        YOUTUBE,
+                                        YOUTUBE_MUSIC,
+                                        DOUYIN
+                                    )
+                                }
 
-                            displayedPlatforms.forEach { type ->
-                                MeverIcon(
-                                    icon = getPlatformIcon(type.platformName),
-                                    iconShadowColor = colors.purpleTransparent,
-                                    iconBackgroundColor = colors.whiteDark,
-                                    iconSize = Dp24,
-                                    iconPadding = Dp5
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(Dp24)
-                                    .showShadow(colors.purpleTransparent)
-                                    .background(
-                                        color = colors.lightSoftPurpleDark,
-                                        shape = CircleShape
-                                    ),
-                                contentAlignment = Center
-                            ) {
-                                Text(
-                                    text = "+$otherCount",
-                                    textAlign = TextAlign.Center,
-                                    style = typography.bodyBold3,
-                                    color = colors.alwaysPurple
-                                )
+                                displayedPlatforms.forEach { type ->
+                                    MeverIcon(
+                                        icon = getPlatformIcon(type.platformName),
+                                        iconShadowColor = colors.purpleTransparent,
+                                        iconBackgroundColor = colors.whiteDark,
+                                        iconSize = Dp24,
+                                        iconPadding = Dp5
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(Dp24)
+                                        .showShadow(colors.purpleTransparent)
+                                        .background(
+                                            color = colors.lightSoftPurpleDark,
+                                            shape = CircleShape
+                                        ),
+                                    contentAlignment = Center
+                                ) {
+                                    Text(
+                                        text = "+$otherCount",
+                                        textAlign = TextAlign.Center,
+                                        style = typography.bodyBold3,
+                                        color = colors.alwaysPurple
+                                    )
+                                }
                             }
                         }
                     }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.lightSoftPurpleDarkPurple)
+                    .onCustomClick { onClickSavedLocation() }
+                    .padding(horizontal = Dp16, vertical = Dp10),
+                horizontalArrangement = SpaceBetween,
+                verticalAlignment = CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = CenterVertically,
+                    horizontalArrangement = spacedBy(Dp6)
+                ) {
+                    Icon(
+                        modifier = Modifier.size(Dp14),
+                        painter = painterResource(R.drawable.ic_download),
+                        tint = colors.purpleSoftPurple,
+                        contentDescription = null
+                    )
+                    Text(
+                        text = stringResource(R.string.saved_to_label),
+                        style = typography.label3,
+                        color = colors.blackWhite.copy(alpha = 0.65f)
+                    )
+                }
+                Row(
+                    verticalAlignment = CenterVertically,
+                    horizontalArrangement = spacedBy(Dp4)
+                ) {
+                    Text(
+                        text = downloadLocation.displayPath,
+                        style = typography.labelBold2,
+                        color = colors.purpleSoftPurple,
+                        maxLines = 1
+                    )
+                    Icon(
+                        modifier = Modifier.size(Dp12),
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_arrow_started),
+                        tint = colors.purpleSoftPurple,
+                        contentDescription = null
+                    )
                 }
             }
         }

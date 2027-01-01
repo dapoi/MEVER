@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.dapascript.mever.core.common.base.BaseViewModel
 import com.dapascript.mever.core.common.util.PlatformType
 import com.dapascript.mever.core.common.util.PlatformType.ALL
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
 import com.dapascript.mever.core.data.repository.MeverRepository
 import com.ketch.DownloadModel
 import com.ketch.Status.PAUSED
@@ -47,6 +48,9 @@ internal class CollectionLandingViewModel @Inject constructor(
         .distinctUntilChanged()
         .flowOn(Default)
         .stateIn(viewModelScope, WhileSubscribed(5000), null)
+
+    val downloadLocation = repository.observeDownloadLocation()
+        .stateIn(viewModelScope, WhileSubscribed(5000), DownloadLocation())
 
     val filteredDownloads = combine(downloadList, _selectedFilter) { downloads, filter ->
         downloads?.filter {

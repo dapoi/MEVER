@@ -48,6 +48,7 @@ import com.dapascript.mever.core.common.R
 import com.dapascript.mever.core.common.ui.component.MeverBannerAd
 import com.dapascript.mever.core.common.ui.component.MeverBottomSheet
 import com.dapascript.mever.core.common.ui.component.MeverImage
+import com.dapascript.mever.core.common.ui.component.MeverSavedLocationRow
 import com.dapascript.mever.core.common.ui.component.meverShimmer
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
@@ -64,6 +65,7 @@ import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
 import com.dapascript.mever.core.common.ui.theme.TextDimens.Sp20
 import com.dapascript.mever.core.common.util.isMusic
 import com.dapascript.mever.core.common.util.onCustomClick
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
 import com.dapascript.mever.core.data.model.local.ContentEntity
 import androidx.compose.ui.text.style.TextAlign.Companion.Center as TextAlignCenter
 
@@ -75,6 +77,8 @@ internal fun HandleBottomSheetDownload(
     loadingItemIndex: Int?,
     modifier: Modifier = Modifier,
     isProActive: Boolean = false,
+    downloadLocation: DownloadLocation = DownloadLocation(),
+    onClickSavedLocation: () -> Unit = {},
     onClickDownload: (List<String>) -> Unit,
     onClickPreview: (Int) -> Unit,
     onClickDismiss: () -> Unit
@@ -185,6 +189,18 @@ internal fun HandleBottomSheetDownload(
                 thickness = Dp1,
                 color = colors.blackWhite.copy(alpha = 0.12f)
             )
+            if (isDownloadProcessing.not()) {
+                MeverSavedLocationRow(
+                    modifier = Modifier.padding(horizontal = Dp24, vertical = Dp12),
+                    location = downloadLocation.displayPath,
+                    onClick = onClickSavedLocation
+                )
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(),
+                    thickness = Dp1,
+                    color = colors.blackWhite.copy(alpha = 0.12f)
+                )
+            }
             MeverBannerAd(
                 isProActive = isProActive,
                 modifier = Modifier

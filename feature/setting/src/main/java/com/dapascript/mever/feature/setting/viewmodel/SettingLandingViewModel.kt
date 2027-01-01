@@ -12,7 +12,8 @@ import com.dapascript.mever.core.common.ui.theme.ThemePalette.CLASSIC
 import com.dapascript.mever.core.common.ui.theme.ThemeType
 import com.dapascript.mever.core.common.ui.theme.ThemeType.System
 import com.dapascript.mever.core.common.util.getAppVersion
-import com.dapascript.mever.core.common.util.storage.StorageUtil.getMeverFolder
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
+import com.dapascript.mever.core.common.util.storage.StorageUtil.getDownloadFolder
 import com.dapascript.mever.core.data.repository.MeverRepository
 import com.dapascript.mever.core.data.repository.SubscriptionRepository
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_SHOW_MEDIA
@@ -91,6 +92,12 @@ internal class SettingLandingViewModel @Inject constructor(
         initialValue = true
     )
 
+    val downloadLocation = repository.observeDownloadLocation().stateIn(
+        scope = viewModelScope,
+        started = WhileSubscribed(),
+        initialValue = DownloadLocation()
+    )
+
     init {
         viewModelScope.launch {
             val version = withContext(IO) { getAppVersion(context) }
@@ -104,10 +111,23 @@ internal class SettingLandingViewModel @Inject constructor(
         repository.savePreference(KEY_PIP, isPipEnabled)
     }
 
+    fun saveDownloadLocation(location: DownloadLocation) = viewModelScope.launch {
+        repository.saveDownloadLocation(location)
+        if (isMediaVisible.value.not()) {
+            withContext(IO) {
+                val folder = getDownloadFolder(location)
+                val noMediaFile = File(folder, ".nomedia")
+                if (!noMediaFile.exists()) {
+                    runCatching { noMediaFile.createNewFile() }
+                }
+            }
+        }
+    }
+
     fun turnOffMediaVisibility(isMediaVisible: Boolean) = viewModelScope.launch {
         repository.savePreference(KEY_SHOW_MEDIA, isMediaVisible)
         withContext(IO) {
-            val meverFolder = getMeverFolder()
+            val meverFolder = getDownloadFolder(downloadLocation.value)
             val noMediaFile = File(meverFolder, ".nomedia")
             if (isMediaVisible) {
                 if (noMediaFile.exists()) {

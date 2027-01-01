@@ -17,8 +17,10 @@ import com.dapascript.mever.core.common.util.isVideo
 import com.dapascript.mever.core.common.util.parseMetaData
 import com.dapascript.mever.core.common.util.sanitizeFilename
 import com.dapascript.mever.core.common.util.saveBitmapToFile
-import com.dapascript.mever.core.common.util.storage.StorageUtil.getMeverFiles
-import com.dapascript.mever.core.common.util.storage.StorageUtil.getMeverFolder
+import com.dapascript.mever.core.common.util.storage.DownloadBaseDirectory
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
+import com.dapascript.mever.core.common.util.storage.DownloadLocation.Companion.DEFAULT_SUBFOLDER
+import com.dapascript.mever.core.common.util.storage.StorageUtil.getDownloadFolder
 import com.dapascript.mever.core.common.util.worker.WorkerConstant.ACTION_DOWNLOAD
 import com.dapascript.mever.core.common.util.worker.WorkerConstant.ACTION_GENERATE_AI
 import com.dapascript.mever.core.common.util.worker.WorkerConstant.KEY_ACTION
@@ -40,6 +42,8 @@ import com.dapascript.mever.core.data.source.local.MeverDataStore
 import com.dapascript.mever.core.data.worker.MeverWorker
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_ADS_THRESHOLD
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_CLICK_COUNT
+import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_DOWNLOAD_BASE_DIR
+import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_DOWNLOAD_SUBFOLDER
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.MAX_ADS_THRESHOLD
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.MIN_ADS_THRESHOLD
 import com.dapascript.mever.core.data.source.remote.ApiService
@@ -50,11 +54,18 @@ import com.ketch.Status.PROGRESS
 import com.ketch.Status.QUEUED
 import com.ketch.Status.STARTED
 import com.ketch.Status.SUCCESS
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers.IO
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody.Part.Companion.createFormData
 import okhttp3.RequestBody.Companion.asRequestBody
@@ -69,7 +80,16 @@ internal class MeverRepositoryImpl @Inject constructor(
     args: BaseRepositoryArgs
 ) : MeverRepository, BaseRepository(args) {
 
-    private val meverFolder by lazy { getMeverFolder() }
+    @Volatile
+    private var cachedDownloadLocation = DownloadLocation()
+
+    private val repositoryScope = CoroutineScope(SupervisorJob() + IO)
+
+    init {
+        repositoryScope.launch {
+            observeDownloadLocation().collect { cachedDownloadLocation = it }
+        }
+    }
 
     override fun getAppConfig() = safeApiCall {
         apiService.getAppConfig().mapToEntity()
@@ -142,9 +162,11 @@ internal class MeverRepositoryImpl @Inject constructor(
         }
         .map { downloads ->
             downloads.filter { it.status != CANCELLED }.map { item ->
-                val (thumbnail, originalFileName) = parseMetaData(item.metaData)
+                val [thumbnail, originalFileName] = parseMetaData(item.metaData)
+                val folder = item.path.takeIf { it.isNotBlank() }?.let(::File)
+                    ?: getDownloadFolder(cachedDownloadLocation)
                 item.copy(
-                    path = File(meverFolder, item.fileName).absolutePath,
+                    path = File(folder, item.fileName).absolutePath,
                     fileName = originalFileName ?: item.fileName,
                     metaData = thumbnail ?: ""
                 )
@@ -162,9 +184,10 @@ internal class MeverRepositoryImpl @Inject constructor(
         thumbnail: String
     ) {
         val sanitized = sanitizeFilename(fileName)
+        val downloadFolder = getDownloadFolder(cachedDownloadLocation)
         ketch.download(
             url = url,
-            path = meverFolder.path,
+            path = downloadFolder.path,
             fileName = sanitized,
             tag = tag,
             metaData = encodeMetaData(thumbnail, fileName)
@@ -188,15 +211,18 @@ internal class MeverRepositoryImpl @Inject constructor(
     override fun deleteAllDownloads() = ketch.clearAllDb(deleteFile = true)
 
     override suspend fun refreshDownloadDatabase() {
-        val existingNames = getMeverFiles(meverFolder)
-            .map { it.name.lowercase() }
-            .toSet()
         ketch.observeDownloads().take(1).collect { downloads ->
-            downloads
-                .filter {
-                    it.status == SUCCESS && existingNames.contains(it.fileName.lowercase()).not()
-                }
-                .forEach { ketch.clearDb(it.id) }
+            val missingIds = withContext(IO) {
+                downloads
+                    .filter {
+                        if (it.status != SUCCESS) return@filter false
+                        val folder = it.path.takeIf { path -> path.isNotBlank() }?.let(::File)
+                            ?: getDownloadFolder(cachedDownloadLocation)
+                        File(folder, it.fileName).exists().not()
+                    }
+                    .map { it.id }
+            }
+            missingIds.forEach { ketch.clearDb(it) }
         }
     }
 
@@ -212,6 +238,26 @@ internal class MeverRepositoryImpl @Inject constructor(
             .build()
 
         workManager.enqueue(workRequest)
+    }
+
+    override fun observeDownloadLocation(): Flow<DownloadLocation> = combine(
+        dataStore.getPreference(KEY_DOWNLOAD_BASE_DIR, DownloadBaseDirectory.DOWNLOADS.name),
+        dataStore.getPreference(KEY_DOWNLOAD_SUBFOLDER, DEFAULT_SUBFOLDER)
+    ) { baseDirName, subFolder ->
+        DownloadLocation(
+            baseDirectory = DownloadBaseDirectory.fromName(baseDirName),
+            subFolder = subFolder
+        )
+    }.distinctUntilChanged().onEach { cachedDownloadLocation = it }
+
+    override suspend fun saveDownloadLocation(location: DownloadLocation) {
+        val sanitized = DownloadLocation(
+            baseDirectory = location.baseDirectory,
+            subFolder = location.sanitizedSubFolder
+        )
+        cachedDownloadLocation = sanitized
+        dataStore.savePreference(KEY_DOWNLOAD_BASE_DIR, sanitized.baseDirectory.name)
+        dataStore.savePreference(KEY_DOWNLOAD_SUBFOLDER, sanitized.sanitizedSubFolder)
     }
 
     override fun <T : Any> getPreference(

@@ -7,7 +7,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface SettingScreenRoute : NavKey {
     @Serializable
-    data class SettingLandingRoute(val showQrisDialog: Boolean) : SettingScreenRoute
+    data class SettingLandingRoute(
+        val showQrisDialog: Boolean = false,
+        val showDownloadLocationDialog: Boolean = false
+    ) : SettingScreenRoute
 
     @Serializable
     data class SettingLanguageRoute(val languageCode: String): SettingScreenRoute

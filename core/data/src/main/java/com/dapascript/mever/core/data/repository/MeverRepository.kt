@@ -3,6 +3,7 @@ package com.dapascript.mever.core.data.repository
 import android.graphics.Bitmap
 import android.net.Uri
 import com.dapascript.mever.core.common.util.state.ApiState
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
 import com.dapascript.mever.core.data.model.local.AppConfigEntity
 import com.dapascript.mever.core.data.model.local.ArtEntity
 import com.dapascript.mever.core.data.model.local.ContentEntity
@@ -51,6 +52,8 @@ interface MeverRepository {
     fun enqueueQuickDownload(url: String)
 
     // Preferences (DataStore)
+    fun observeDownloadLocation(): Flow<DownloadLocation>
+    suspend fun saveDownloadLocation(location: DownloadLocation)
     fun <T : Any> getPreference(keyName: String, defaultValue: T): Flow<T>
     suspend fun <T : Any> savePreference(keyName: String, value: T)
 

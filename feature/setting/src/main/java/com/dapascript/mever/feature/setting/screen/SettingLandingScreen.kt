@@ -92,6 +92,7 @@ import com.dapascript.mever.core.common.util.navigateToGmail
 import com.dapascript.mever.core.common.util.navigateToNotificationSettings
 import com.dapascript.mever.core.common.util.recreateActivity
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
 import com.dapascript.mever.core.navigation.helper.Navigator
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingAboutAppRoute
@@ -103,6 +104,7 @@ import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingQuic
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingSubscriptionDetailRoute
 import com.dapascript.mever.feature.setting.screen.attr.SettingLandingAttr.SettingMenus
 import com.dapascript.mever.feature.setting.screen.attr.SettingLandingAttr.getSettingMenus
+import com.dapascript.mever.feature.setting.screen.component.HandleBottomSheetDownloadLocation
 import com.dapascript.mever.feature.setting.screen.component.HandleBottomSheetQris
 import com.dapascript.mever.feature.setting.screen.component.MeverProBannerCard
 import com.dapascript.mever.feature.setting.viewmodel.SettingLandingViewModel
@@ -127,6 +129,7 @@ internal fun SettingLandingScreen(
     val isPipEnabled = isPipEnabled.collectAsStateValue()
     val isQuickNotifEnabled = isQuickNotifEnabled.collectAsStateValue()
     val isMediaVisible = isMediaVisible.collectAsStateValue()
+    val downloadLocation = downloadLocation.collectAsStateValue()
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val currentLanguageCode = remember(configuration, context) { getLanguageCode(context) }
@@ -142,6 +145,7 @@ internal fun SettingLandingScreen(
         }
     }
     var showBottomSheetQris by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var showBottomSheetDownloadLocation by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var checkPermissions by remember { mutableStateOf<List<String>>(emptyList()) }
 
     BaseScreen(
@@ -176,6 +180,18 @@ internal fun SettingLandingScreen(
                 val totalItems = listState.layoutInfo.totalItemsCount
                 if (totalItems > 0) listState.scrollToItem(totalItems - 1)
                 showBottomSheetQris = true
+            }
+        }
+
+        LaunchedEffect(args.showDownloadLocationDialog, isInitialLoading) {
+            if (
+                showBottomSheetDownloadLocation == null &&
+                args.showDownloadLocationDialog &&
+                isInitialLoading.not()
+            ) {
+                val totalItems = listState.layoutInfo.totalItemsCount
+                if (totalItems > 0) listState.scrollToItem(totalItems - 1)
+                showBottomSheetDownloadLocation = true
             }
         }
 
@@ -235,6 +251,13 @@ internal fun SettingLandingScreen(
 
         HandleBottomSheetQris(showBottomSheetQris == true) { showBottomSheetQris = it }
 
+        HandleBottomSheetDownloadLocation(
+            showBottomSheet = showBottomSheetDownloadLocation == true,
+            currentLocation = downloadLocation,
+            onSave = { saveDownloadLocation(it) },
+            onDismiss = { showBottomSheetDownloadLocation = false }
+        )
+
         LaunchedEffect(Unit) {
             checkSubscriptionEntitlement()
         }
@@ -253,6 +276,7 @@ internal fun SettingLandingScreen(
                 isPipEnabled = isPipEnabled,
                 isQuickNotifEnabled = isQuickNotifEnabled,
                 isMediaVisible = isMediaVisible,
+                downloadLocation = downloadLocation,
                 getLanguageCode = currentLanguageCode,
                 themeType = themeType,
                 themePalette = activePalette,
@@ -281,6 +305,7 @@ internal fun SettingLandingScreen(
                 onClickQuickNotif = { navigator.navigate(SettingQuickDownloadRoute) },
                 onClickPip = { savePipState(isPipEnabled.not()) },
                 onClickMediaVisibility = { showRestartRequiredDialog = true },
+                onClickDownloadLocation = { showBottomSheetDownloadLocation = true },
                 onClickPaypal = { showPaypalDialog = true },
                 onClickQris = { showBottomSheetQris = true },
                 onClickFaq = { navigator.navigate(SettingFaqRoute) },
@@ -302,6 +327,7 @@ private fun SettingLandingContent(
     isPipEnabled: Boolean,
     isQuickNotifEnabled: Boolean,
     isMediaVisible: Boolean,
+    downloadLocation: DownloadLocation,
     getLanguageCode: String,
     themeType: ThemeType,
     themePalette: ThemePalette,
@@ -316,6 +342,7 @@ private fun SettingLandingContent(
     onClickQuickNotif: () -> Unit,
     onClickPip: () -> Unit,
     onClickMediaVisibility: () -> Unit,
+    onClickDownloadLocation: () -> Unit,
     onClickPaypal: () -> Unit,
     onClickQris: () -> Unit,
     onClickFaq: () -> Unit,
@@ -382,10 +409,10 @@ private fun SettingLandingContent(
                     onClickBanner = onClickProAccess
                 )
             }
-            menus.forEach { (title, menus) ->
+            menus.forEach { (header, menus) ->
                 item {
                     Text(
-                        text = stringResource(title),
+                        text = stringResource(header),
                         style = typography.h3,
                         color = colors.blackWhite,
                         modifier = Modifier.padding(start = Dp24, end = Dp24, bottom = Dp12)
@@ -396,7 +423,7 @@ private fun SettingLandingContent(
                     key = { menu -> menu.leadingTitle },
                     contentType = { "menu_item" }
                 ) { menu ->
-                    val trailingTitle = remember(menu, getLanguageCode, themeType, themePalette) {
+                    val trailingTitle = remember(menu, getLanguageCode, themeType, themePalette, downloadLocation) {
                         menu.trailingTitle?.let {
                             val isIndonesian = getLanguageCode in setOf("id", "in")
                             when (menu.leadingTitle) {
@@ -418,6 +445,8 @@ private fun SettingLandingContent(
                                     }
                                     "$themeName ($paletteName)"
                                 }
+
+                                context.getString(R.string.download_location) -> downloadLocation.displayPath
 
                                 else -> it
                             }
@@ -477,6 +506,7 @@ private fun SettingLandingContent(
                             onClickPip = { onClickPip() },
                             onClickQuickNotif = { onClickQuickNotif() },
                             onClickHideMedia = { onClickMediaVisibility() },
+                            onClickDownloadLocation = { onClickDownloadLocation() },
                             onClickCleanCache = { onClickCleanCache() },
                             onClickPaypal = { onClickPaypal() },
                             onClickQris = { onClickQris() },
@@ -503,6 +533,7 @@ private fun handleClickMenu(
     onClickPip: () -> Unit,
     onClickQuickNotif: () -> Unit,
     onClickHideMedia: () -> Unit,
+    onClickDownloadLocation: () -> Unit,
     onClickCleanCache: () -> Unit,
     onClickPaypal: () -> Unit,
     onClickQris: () -> Unit,
@@ -519,6 +550,7 @@ private fun handleClickMenu(
         getString(R.string.pip) -> onClickPip()
         getString(R.string.quick_download_notif_title) -> onClickQuickNotif()
         getString(R.string.media_visibility) -> onClickHideMedia()
+        getString(R.string.download_location) -> onClickDownloadLocation()
         getString(R.string.clean_cache) -> onClickCleanCache()
         getString(R.string.paypal) -> onClickPaypal()
         getString(R.string.qris) -> onClickQris()

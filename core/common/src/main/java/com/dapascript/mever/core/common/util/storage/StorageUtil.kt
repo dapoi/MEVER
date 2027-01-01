@@ -4,18 +4,15 @@ import android.content.Context
 import android.os.Build.VERSION.SDK_INT
 import android.os.Build.VERSION_CODES.R
 import android.os.Environment
+import android.os.Environment.DIRECTORY_DOCUMENTS
 import android.os.Environment.DIRECTORY_DOWNLOADS
 import android.os.Environment.getExternalStoragePublicDirectory
 import android.os.StatFs
 import android.os.storage.StorageManager
-import kotlinx.coroutines.Dispatchers.IO
-import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
 object StorageUtil {
-
-    private val allowExt = setOf("mp4", "mp3", "jpg", "png")
 
     data class StorageInfo(
         val totalBytes: Long,
@@ -58,8 +55,15 @@ object StorageUtil {
         return storageInfo.freeBytes < minimumFreeBytes
     }
 
-    fun getMeverFolder(): File {
-        val folder = File(getExternalStoragePublicDirectory(DIRECTORY_DOWNLOADS), "MEVER")
+    fun getMeverFolder(): File = getDownloadFolder(DownloadLocation())
+
+    fun getDownloadFolder(location: DownloadLocation): File {
+        val environmentDir = when (location.baseDirectory) {
+            DownloadBaseDirectory.DOWNLOADS -> DIRECTORY_DOWNLOADS
+            DownloadBaseDirectory.DOCUMENTS -> DIRECTORY_DOCUMENTS
+        }
+        val baseDir = getExternalStoragePublicDirectory(environmentDir)
+        val folder = File(baseDir, location.sanitizedSubFolder)
         if (folder.exists().not()) folder.mkdirs()
         return folder
     }
@@ -68,13 +72,5 @@ object StorageUtil {
         val folder = getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
         if (folder.exists().not()) folder.mkdirs()
         return folder
-    }
-
-    suspend fun getMeverFiles(dir: File): List<File> = withContext(IO) {
-        if ((dir.exists() && dir.isDirectory).not()) return@withContext emptyList()
-        dir.listFiles()?.asSequence()
-            ?.filter { it.isFile && !it.name.startsWith(".") && it.extension.lowercase() in allowExt }
-            ?.toList()
-            ?: emptyList()
     }
 }

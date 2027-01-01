@@ -4,6 +4,7 @@ import android.R.anim.fade_in
 import android.R.anim.fade_out
 import android.app.Activity
 import android.app.Activity.OVERRIDE_TRANSITION_OPEN
+import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.ContentValues
@@ -64,6 +65,7 @@ import androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
 import androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 import coil3.imageLoader
 import com.dapascript.mever.core.common.R
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
 import com.dapascript.mever.core.common.util.PlatformType.ALL
 import com.dapascript.mever.core.common.util.PlatformType.APPLE_MUSIC
 import com.dapascript.mever.core.common.util.PlatformType.CAPCUT
@@ -413,6 +415,34 @@ fun navigateToMusicFolder(context: Context) {
             } catch (_: Exception) {
                 Toast.makeText(context, R.string.music_folder_not_found, LENGTH_SHORT).show()
             }
+        }
+    }
+}
+
+fun navigateToMeverFolder(
+    context: Context,
+    location: DownloadLocation = DownloadLocation()
+) {
+    val meverFolderUri = DocumentsContract.buildDocumentUri(
+        "com.android.externalstorage.documents",
+        location.documentsUriId
+    )
+    val folderIntent = Intent(ACTION_VIEW).apply {
+        setDataAndType(meverFolderUri, DocumentsContract.Document.MIME_TYPE_DIR)
+        addFlags(FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    try {
+        context.startActivity(folderIntent)
+    } catch (_: Exception) {
+        val downloadsIntent = Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).apply {
+            addFlags(FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        try {
+            context.startActivity(downloadsIntent)
+        } catch (_: Exception) {
+            navigateToSystemGallery(context)
         }
     }
 }

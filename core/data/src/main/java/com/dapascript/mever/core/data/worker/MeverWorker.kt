@@ -35,7 +35,10 @@ import com.dapascript.mever.core.common.util.encodeMetaData
 import com.dapascript.mever.core.common.util.getExtensionFromUrl
 import com.dapascript.mever.core.common.util.getPlatformType
 import com.dapascript.mever.core.common.util.sanitizeFilename
-import com.dapascript.mever.core.common.util.storage.StorageUtil.getMeverFolder
+import com.dapascript.mever.core.common.util.storage.DownloadBaseDirectory
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
+import com.dapascript.mever.core.common.util.storage.DownloadLocation.Companion.DEFAULT_SUBFOLDER
+import com.dapascript.mever.core.common.util.storage.StorageUtil.getDownloadFolder
 import com.dapascript.mever.core.common.util.worker.WorkerConstant.ACTION_DOWNLOAD
 import com.dapascript.mever.core.common.util.worker.WorkerConstant.ACTION_GENERATE_AI
 import com.dapascript.mever.core.common.util.worker.WorkerConstant.KEY_ACTION
@@ -50,11 +53,13 @@ import com.dapascript.mever.core.common.util.worker.WorkerConstant.KEY_RESULT
 import com.dapascript.mever.core.common.util.worker.WorkerConstant.KEY_TYPE
 import com.dapascript.mever.core.common.util.worker.WorkerConstant.KEY_URL
 import com.dapascript.mever.core.common.util.worker.WorkerConstant.SIZE_LIMIT
-import com.dapascript.mever.core.common.util.syncToGallery
+import com.dapascript.mever.core.common.util.syncFileToGallery
 import com.dapascript.mever.core.data.R
 import com.dapascript.mever.core.data.model.local.ContentEntity
 import com.dapascript.mever.core.data.repository.SubscriptionRepository
 import com.dapascript.mever.core.data.source.local.MeverDataStore
+import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_DOWNLOAD_BASE_DIR
+import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_DOWNLOAD_SUBFOLDER
 import com.dapascript.mever.core.data.source.local.MeverDataStore.Companion.KEY_RESOLUTIONS
 import com.dapascript.mever.core.data.source.remote.ApiService
 import com.dapascript.mever.core.data.util.MoshiHelper
@@ -142,7 +147,19 @@ internal class MeverWorker @AssistedInject constructor(
 
                     if (isFromNotif) {
                         val bestContents = selectBestContents(res, url)
-                        val meverFolder = getMeverFolder()
+                        val baseDir = DownloadBaseDirectory.fromName(
+                            dataStore.getPreference(
+                                KEY_DOWNLOAD_BASE_DIR,
+                                DownloadBaseDirectory.DOWNLOADS.name
+                            ).first()
+                        )
+                        val subFolder = dataStore.getPreference(
+                            KEY_DOWNLOAD_SUBFOLDER,
+                            DEFAULT_SUBFOLDER
+                        ).first()
+                        val downloadFolder = getDownloadFolder(
+                            DownloadLocation(baseDirectory = baseDir, subFolder = subFolder)
+                        )
                         val platformTag = getPlatformType(url, type).platformName
 
                         val downloadTasks = bestContents.mapIndexed { index, content ->
@@ -171,7 +188,7 @@ internal class MeverWorker @AssistedInject constructor(
 
                             val downloadId = ketch.download(
                                 url = content.downloadUrl,
-                                path = meverFolder.path,
+                                path = downloadFolder.path,
                                 fileName = sanitized,
                                 tag = platformTag,
                                 metaData = encodeMetaData(content.thumbnail, rawFileName)
@@ -193,7 +210,7 @@ internal class MeverWorker @AssistedInject constructor(
                                             .firstOrNull { it != null && it.status in listOf(SUCCESS, FAILED, CANCELLED) }
                                             ?.let { model ->
                                                 if (model.status == SUCCESS) {
-                                                    syncToGallery(context, fileName)
+                                                    syncFileToGallery(context, java.io.File(downloadFolder, fileName))
                                                 }
                                             }
                                     }

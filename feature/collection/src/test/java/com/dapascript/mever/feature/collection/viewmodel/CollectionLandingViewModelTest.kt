@@ -2,6 +2,7 @@ package com.dapascript.mever.feature.collection.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.dapascript.mever.core.common.util.PlatformType
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
 import com.dapascript.mever.core.data.repository.MeverRepository
 import com.ketch.DownloadModel
 import com.ketch.Status
@@ -67,6 +68,7 @@ class CollectionLandingViewModelTest {
         MockitoAnnotations.openMocks(this)
         Dispatchers.setMain(testDispatcher)
         whenever(repository.observeDownloads()).thenReturn(flowOf(emptyList()))
+        whenever(repository.observeDownloadLocation()).thenReturn(flowOf(DownloadLocation()))
         viewModel = CollectionLandingViewModel(repository)
     }
 

@@ -334,4 +334,13 @@
     <string name="tap_to_preview">Ketuk untuk pratinjau</string>
     <string name="preview_10s">Pratinjau (10d)</string>
     <string name="estimated_size_disclaimer">Hanya perkiraan ukuran. Hasil akhir dapat berbeda tergantung konten media.</string>
+    <string name="download_location">Folder Simpan</string>
+    <string name="download_location_desc">Pilih folder yang diizinkan Android. Unduhan baru akan disimpan di sini.</string>
+    <string name="base_folder_label">Lokasi</string>
+    <string name="folder_name_label">Nama Folder</string>
+    <string name="folder_name_hint">MEVER</string>
+    <string name="reset_default">Atur Ulang</string>
+    <string name="open_folder">Buka Folder</string>
+    <string name="change_location">Ubah Folder</string>
+    <string name="download_location_action_desc">Buka file tersimpan atau pilih folder lain.</string>
 </resources>

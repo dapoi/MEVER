@@ -13,6 +13,7 @@ import com.dapascript.mever.core.common.util.state.UiState.StateFailed
 import com.dapascript.mever.core.common.util.state.UiState.StateInitial
 import com.dapascript.mever.core.common.util.state.UiState.StateLoading
 import com.dapascript.mever.core.common.util.state.UiState.StateSuccess
+import com.dapascript.mever.core.common.util.storage.DownloadLocation
 import com.dapascript.mever.core.common.util.storage.StorageUtil.StorageInfo
 import com.dapascript.mever.core.data.deeplink.DeeplinkManager
 import com.dapascript.mever.core.data.model.local.ContentEntity
@@ -109,6 +110,12 @@ internal class HomeLandingViewModel @Inject constructor(
         scope = viewModelScope,
         started = WhileSubscribed(),
         initialValue = true
+    )
+
+    val downloadLocation = repository.observeDownloadLocation().stateIn(
+        scope = viewModelScope,
+        started = WhileSubscribed(5000),
+        initialValue = DownloadLocation()
     )
 
     val isImageAiEnabled = repository.getPreference(KEY_IS_IMAGE_AI_ENABLED, true).stateIn(
