@@ -61,7 +61,7 @@ internal class QuickToolArtImageViewModel @Inject constructor(
     }
 
     fun loadNextPage() {
-        if (isPagingLoading || !canPaginate || _artResponseState.value !is UiState.StateSuccess) return
+        if (isPagingLoading || canPaginate.not() || _artResponseState.value !is UiState.StateSuccess) return
 
         val nextPage = currentPage + 1
         collectApiAsUiState(

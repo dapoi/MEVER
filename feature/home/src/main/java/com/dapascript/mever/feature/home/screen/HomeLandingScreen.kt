@@ -18,10 +18,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement.SpaceBetween
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -49,6 +51,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment.Companion.BottomCenter
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.CenterVertically
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -100,6 +104,7 @@ import com.dapascript.mever.core.common.ui.component.MeverTopBar
 import com.dapascript.mever.core.common.ui.component.rememberInterstitialAd
 import com.dapascript.mever.core.common.ui.component.showShadow
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp10
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp14
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp150
@@ -113,28 +118,21 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp40
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp48
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp5
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp6
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp720
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.Dimens.DpHalf
 import com.dapascript.mever.core.common.ui.theme.MeverRed
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
 import com.dapascript.mever.core.common.util.DeviceType.PHONE
+import com.dapascript.mever.core.common.util.isWideTablet
 import com.dapascript.mever.core.common.util.FadeSide.Bottom
 import com.dapascript.mever.core.common.util.FadeSide.Top
 import com.dapascript.mever.core.common.util.InAppUpdateManager
 import com.dapascript.mever.core.common.util.LocalActivity
 import com.dapascript.mever.core.common.util.LocalDeviceType
-import com.dapascript.mever.core.common.util.PlatformType
-import com.dapascript.mever.core.common.util.PlatformType.AI
 import com.dapascript.mever.core.common.util.PlatformType.ALL
-import com.dapascript.mever.core.common.util.PlatformType.DOUYIN
-import com.dapascript.mever.core.common.util.PlatformType.EXPLORE
-import com.dapascript.mever.core.common.util.PlatformType.FACEBOOK
-import com.dapascript.mever.core.common.util.PlatformType.INSTAGRAM
-import com.dapascript.mever.core.common.util.PlatformType.PINTEREST
-import com.dapascript.mever.core.common.util.PlatformType.TIKTOK
-import com.dapascript.mever.core.common.util.PlatformType.X
 import com.dapascript.mever.core.common.util.PlatformType.YOUTUBE
-import com.dapascript.mever.core.common.util.PlatformType.YOUTUBE_MUSIC
 import com.dapascript.mever.core.common.util.changeToCurrentDate
 import com.dapascript.mever.core.common.util.deeplink.DeeplinkNotificationManager.NOTIFICATION_ID
 import com.dapascript.mever.core.common.util.fadingEdge
@@ -206,6 +204,9 @@ import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import androidx.compose.foundation.layout.Arrangement.Center as ArrangementCenter
+import com.dapascript.mever.feature.home.screen.attr.HomeLandingScreenAttr.DisplayedPlatforms
+import com.dapascript.mever.feature.home.screen.attr.HomeLandingScreenAttr.OtherPlatformsCount
+import com.dapascript.mever.feature.home.screen.attr.HomeLandingScreenAttr.ZeroPaddingValues
 import com.dapascript.mever.feature.home.R as FeatureHomeR
 
 @Composable
@@ -213,9 +214,12 @@ internal fun HomeLandingScreen(
     navigator: Navigator,
     viewModel: HomeLandingViewModel = hiltViewModel(),
 ) = with(viewModel) {
+    val deviceType = LocalDeviceType.current
+
     BaseScreen(
         hideDefaultTopBar = true,
         useStatusBarsPadding = false,
+        lockOrientation = deviceType == PHONE,
         onBackHandler = { navigator.navigateBack() }
     ) {
         var isUpdateReady by remember { mutableStateOf(false) }
@@ -228,7 +232,7 @@ internal fun HomeLandingScreen(
         val adsThresholdValue = adsThreshold.collectAsStateValue()
         val scope = rememberCoroutineScope()
         val lifecycleOwner = rememberUpdatedState(LocalLifecycleOwner.current)
-        val inAppUpdateManager = remember { InAppUpdateManager(activity) }
+        val inAppUpdateManager = remember(activity) { InAppUpdateManager(activity) }
         val updateLauncher = rememberLauncherForActivityResult(
             contract = StartIntentSenderForResult()
         ) { result ->
@@ -331,7 +335,7 @@ internal fun HomeLandingScreen(
             HomeLandingContent(
                 modifier = Modifier
                     .matchParentSize()
-                    .padding(horizontal = Dp24),
+                    .padding(horizontal = if (deviceType == PHONE) Dp24 else Dp32),
                 viewModel = this@with,
                 context = context,
                 activity = activity,
@@ -394,43 +398,44 @@ private fun HomeLandingContent(
     var isPlaylistNotSupported by remember { mutableStateOf(false) }
     var loadingItemIndex by remember { mutableStateOf<Int?>(null) }
     var isDownloadProcessing by remember { mutableStateOf(false) }
-    val onClickCardAction: (DownloadModel) -> Unit = { download ->
-        with(download) {
-            when (status) {
-                SUCCESS -> {
-                    if (isMusic(fileName).not()) {
-                        navigator.navigate(
-                            CollectionContentDetailRoute(
-                                contents = downloadList.orEmpty().filterNot {
-                                    isMusic(it.fileName) || it.status != SUCCESS
-                                }.map {
-                                    Content(
-                                        id = it.id,
-                                        isVideo = isVideo(it.path),
-                                        media = it.path,
-                                        fileName = it.fileName
-                                    )
-                                },
-                                initialIndex = downloadList.orEmpty().filterNot {
-                                    isMusic(it.fileName) || it.status != SUCCESS
-                                }.indexOfFirst { it.id == id }
+    val onClickCardAction: (DownloadModel) -> Unit = remember(downloadList, context, navigator) {
+        { download ->
+            with(download) {
+                when (status) {
+                    SUCCESS -> {
+                        if (isMusic(fileName).not()) {
+                            val mediaDownloads = downloadList.orEmpty().filterNot {
+                                isMusic(it.fileName) || it.status != SUCCESS
+                            }
+                            navigator.navigate(
+                                CollectionContentDetailRoute(
+                                    contents = mediaDownloads.map {
+                                        Content(
+                                            id = it.id,
+                                            isVideo = isVideo(it.path),
+                                            media = it.path,
+                                            fileName = it.fileName
+                                        )
+                                    },
+                                    initialIndex = mediaDownloads.indexOfFirst { it.id == id }
+                                )
                             )
-                        )
-                    } else {
-                        navigateToMusic(
-                            context = context,
-                            file = File(path)
-                        )
+                        } else {
+                            navigateToMusic(
+                                context = context,
+                                file = File(path)
+                            )
+                        }
                     }
-                }
 
-                FAILED -> showFailedDialog = id
-                PAUSED -> resumeDownload(id)
-                else -> {
-                    if (total <= 0L) {
-                        snackbarMessage = resources.getString(R.string.cannot_pause_large_file)
-                        contentId = id
-                    } else pauseDownload(id)
+                    FAILED -> showFailedDialog = id
+                    PAUSED -> resumeDownload(id)
+                    else -> {
+                        if (total <= 0L) {
+                            snackbarMessage = resources.getString(R.string.cannot_pause_large_file)
+                            contentId = id
+                        } else pauseDownload(id)
+                    }
                 }
             }
         }
@@ -526,7 +531,7 @@ private fun HomeLandingContent(
     )
 
     HandleBottomSheetDownload(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.wrapContentSize(),
         listContent = contents,
         isDownloadProcessing = isDownloadProcessing,
         isInPreview = isInPreview,
@@ -749,162 +754,183 @@ private fun HomeLandingContent(
         )
     }
 
-    CompositionLocalProvider(LocalOverscrollFactory provides null) {
-        LazyColumn(
-            modifier = modifier,
-            state = lazyListState
-        ) {
-            item {
-                MeverTopBar(
-                    modifier = Modifier.fillMaxWidth(),
-                    topBarArgs = TopBarArgs(
-                        iconBack = remember(isProActive) {
-                            if (isProActive) R.drawable.ic_mever_pro else R.drawable.ic_mever
-                        },
-                        actionMenus = getListActionMenu(
-                            resources = resources,
-                            hasDownloadProgress = showBadge
-                        ).map { [name, resource] ->
-                            ActionMenu(
-                                icon = resource,
-                                nameIcon = name,
-                                showBadge = showBadge && name == stringResource(R.string.collection),
-                            ) {
-                                navigator.handleClickActionMenu(
-                                    resources = resources,
-                                    name = name
-                                )
-                            }
-                        }
+    val collectionLabel = stringResource(R.string.collection)
+    val topBarArgs = remember(isProActive, resources, showBadge, collectionLabel, navigator) {
+        TopBarArgs(
+            iconBack = if (isProActive) R.drawable.ic_mever_pro else R.drawable.ic_mever,
+            actionMenus = getListActionMenu(
+                resources = resources,
+                hasDownloadProgress = showBadge
+            ).map { [name, resource] ->
+                ActionMenu(
+                    icon = resource,
+                    nameIcon = name,
+                    showBadge = showBadge && name == collectionLabel,
+                ) {
+                    navigator.handleClickActionMenu(
+                        resources = resources,
+                        name = name
                     )
-                )
+                }
             }
-            if (deviceType == PHONE) {
-                item {
-                    HeaderSection(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = Dp6)
+        )
+    }
+
+    CompositionLocalProvider(LocalOverscrollFactory provides null) {
+        BoxWithConstraints(
+            modifier = modifier,
+            contentAlignment = TopCenter
+        ) {
+            val isWideTablet = isWideTablet(deviceType)
+            val contentMaxWidth = when {
+                deviceType == PHONE -> maxWidth
+                isWideTablet -> Dp1160
+                else -> Dp720
+            }
+            val maxRecentCount = when {
+                deviceType == PHONE -> 3
+                isWideTablet -> 6
+                else -> 4
+            }
+            val recentDownloads = remember(downloadList, maxRecentCount) {
+                downloadList.orEmpty().take(maxRecentCount)
+            }
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .widthIn(max = contentMaxWidth)
+                    .fillMaxWidth(),
+                state = lazyListState
+            ) {
+                item(key = "top_bar", contentType = "top_bar") {
+                    MeverTopBar(
+                        modifier = Modifier.fillMaxWidth(),
+                        topBarArgs = topBarArgs
                     )
                 }
-                item {
-                    DownloaderSection(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = Dp16),
-                        context = context,
-                        isLoading = showLoading,
-                        showSupportedPlatform = showSupportedPlatform,
-                        downloadLocation = downloadLocation,
-                        getButtonClickCount = getButtonClickCount,
-                        adsThreshold = adsThreshold,
-                        onIncrementClickCount = { incrementClickCount() },
-                        urlProvider = { urlSocialMediaState },
-                        onShowAds = { url ->
-                            interstitialController.showAd()
-                            urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
-                        },
-                        onClickSeeSupportedPlatform = { showPlatformSupportDialog = true },
-                        onClickSavedLocation = { showDownloadLocationDialog = true },
-                        onClickDownload = { url ->
-                            checkStoragePermissions = getStoragePermission()
-                            urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
-                        }
-                    )
-                }
-                item {
-                    QuickToolsSection(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = Dp32),
-                        featuresCard = featuresCard,
-                        downloadSize = downloadList.orEmpty().size,
-                        isPhoneDevice = true,
-                        isProActive = isProActive
-                    ) { route -> navigator.navigate(route) }
-                }
-                item {
-                    RecentlyDownloadedSection(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = Dp32)
-                            .navigationBarsPadding(),
-                        downloadList = downloadList.orEmpty().take(3),
-                        isScreenReady = isScreenReady,
-                        onClickViewAll = { navigator.navigateToCollectionScreen() },
-                        onClickDelete = { showDeleteDialog = it.id },
-                        onClickShare = {
-                            shareContent(context = context, contentPath = it.path)
-                        },
-                        onClickLong = { showDeleteDialog = it.id },
-                        onClickCard = onClickCardAction
-                    )
-                }
-            } else {
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = Dp32)
-                            .navigationBarsPadding(),
-                        verticalArrangement = spacedBy(Dp32)
-                    ) {
-                        Row(
+                if (deviceType != PHONE) {
+                    item(key = "tablet_hero_bento", contentType = "tablet_hero_bento") {
+                        TabletHeroDownloaderBanner(
+                            isWideTablet = isWideTablet,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(IntrinsicSize.Max),
-                            horizontalArrangement = spacedBy(Dp32)
-                        ) {
-                            HeaderSection(modifier = Modifier.weight(1f))
-                            DownloaderSection(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                context = context,
-                                isLoading = showLoading,
-                                showSupportedPlatform = showSupportedPlatform,
-                                downloadLocation = downloadLocation,
-                                getButtonClickCount = getButtonClickCount,
-                                adsThreshold = adsThreshold,
-                                onIncrementClickCount = { incrementClickCount() },
-                                urlProvider = { urlSocialMediaState },
-                                onShowAds = { url ->
-                                    interstitialController.showAd()
-                                    urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
-                                },
-                                onClickSeeSupportedPlatform = { showPlatformSupportDialog = true },
-                                onClickSavedLocation = { showDownloadLocationDialog = true },
-                                onClickDownload = { url ->
-                                    checkStoragePermissions = getStoragePermission()
-                                    urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
-                                }
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = spacedBy(Dp32)
-                        ) {
-                            QuickToolsSection(
-                                modifier = Modifier.weight(1f),
-                                featuresCard = featuresCard,
-                                downloadSize = downloadList.orEmpty().size,
-                                isPhoneDevice = false,
-                                isProActive = isProActive
-                            ) { route -> navigator.navigate(route) }
-                            RecentlyDownloadedSection(
-                                modifier = Modifier.weight(1f),
-                                downloadList = downloadList.orEmpty().take(featuresCard.size),
-                                isPhoneDevice = false,
-                                isScreenReady = isScreenReady,
-                                onClickViewAll = { navigator.navigateToCollectionScreen() },
-                                onClickDelete = { showDeleteDialog = it.id },
-                                onClickShare = {
-                                    shareContent(context = context, contentPath = it.path)
-                                },
-                                onClickLong = { showDeleteDialog = it.id },
-                                onClickCard = onClickCardAction
-                            )
-                        }
+                                .padding(top = Dp16),
+                            downloaderContent = {
+                                DownloaderSection(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    context = context,
+                                    isLoading = showLoading,
+                                    showSupportedPlatform = showSupportedPlatform,
+                                    downloadLocation = downloadLocation,
+                                    getButtonClickCount = getButtonClickCount,
+                                    adsThreshold = adsThreshold,
+                                    onIncrementClickCount = { incrementClickCount() },
+                                    urlProvider = { urlSocialMediaState },
+                                    onShowAds = { url ->
+                                        interstitialController.showAd()
+                                        urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
+                                    },
+                                    onClickSeeSupportedPlatform = { showPlatformSupportDialog = true },
+                                    onClickSavedLocation = { showDownloadLocationDialog = true },
+                                    onClickDownload = { url ->
+                                        checkStoragePermissions = getStoragePermission()
+                                        urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
+                                    }
+                                )
+                            }
+                        )
+                    }
+                    item(key = "quick_tools", contentType = "quick_tools") {
+                        QuickToolsSection(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = Dp24),
+                            featuresCard = featuresCard,
+                            isPhoneDevice = false,
+                            columns = if (isWideTablet) 3 else 2,
+                            isProActive = isProActive
+                        ) { route -> navigator.navigate(route) }
+                    }
+                    item(key = "recently_downloaded", contentType = "recently_downloaded") {
+                        RecentlyDownloadedSection(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = Dp32)
+                                .navigationBarsPadding(),
+                            downloadList = recentDownloads,
+                            isScreenReady = isScreenReady,
+                            columns = if (isWideTablet) 2 else 1,
+                            onClickViewAll = { navigator.navigateToCollectionScreen() },
+                            onClickDelete = { showDeleteDialog = it.id },
+                            onClickShare = {
+                                shareContent(context = context, contentPath = it.path)
+                            },
+                            onClickLong = { showDeleteDialog = it.id },
+                            onClickCard = onClickCardAction
+                        )
+                    }
+                } else {
+                    item(key = "header", contentType = "header") {
+                        HeaderSection(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = Dp6)
+                        )
+                    }
+                    item(key = "downloader", contentType = "downloader") {
+                        DownloaderSection(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = Dp16),
+                            context = context,
+                            isLoading = showLoading,
+                            showSupportedPlatform = showSupportedPlatform,
+                            downloadLocation = downloadLocation,
+                            getButtonClickCount = getButtonClickCount,
+                            adsThreshold = adsThreshold,
+                            onIncrementClickCount = { incrementClickCount() },
+                            urlProvider = { urlSocialMediaState },
+                            onShowAds = { url ->
+                                interstitialController.showAd()
+                                urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
+                            },
+                            onClickSeeSupportedPlatform = { showPlatformSupportDialog = true },
+                            onClickSavedLocation = { showDownloadLocationDialog = true },
+                            onClickDownload = { url ->
+                                checkStoragePermissions = getStoragePermission()
+                                urlSocialMediaState.setTextAndPlaceCursorAtEnd(url)
+                            }
+                        )
+                    }
+                    item(key = "quick_tools", contentType = "quick_tools") {
+                        QuickToolsSection(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = Dp32),
+                            featuresCard = featuresCard,
+                            isPhoneDevice = true,
+                            columns = 2,
+                            isProActive = isProActive
+                        ) { route -> navigator.navigate(route) }
+                    }
+                    item(key = "recently_downloaded", contentType = "recently_downloaded") {
+                        RecentlyDownloadedSection(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = Dp32)
+                                .navigationBarsPadding(),
+                            downloadList = recentDownloads,
+                            isScreenReady = isScreenReady,
+                            columns = 1,
+                            onClickViewAll = { navigator.navigateToCollectionScreen() },
+                            onClickDelete = { showDeleteDialog = it.id },
+                            onClickShare = {
+                                shareContent(context = context, contentPath = it.path)
+                            },
+                            onClickLong = { showDeleteDialog = it.id },
+                            onClickCard = onClickCardAction
+                        )
                     }
                 }
             }
@@ -934,23 +960,58 @@ private fun HomeLandingContent(
 }
 
 @Composable
+private fun TabletHeroDownloaderBanner(
+    isWideTablet: Boolean,
+    modifier: Modifier = Modifier,
+    downloaderContent: @Composable () -> Unit
+) {
+    if (isWideTablet) {
+        Row(
+            modifier = modifier,
+            verticalAlignment = CenterVertically,
+            horizontalArrangement = spacedBy(Dp32)
+        ) {
+            HeaderSection(modifier = Modifier.weight(0.9f))
+            Box(modifier = Modifier.weight(1.1f)) {
+                downloaderContent()
+            }
+        }
+    } else {
+        Column(
+            modifier = modifier,
+            verticalArrangement = spacedBy(Dp16)
+        ) {
+            HeaderSection(modifier = Modifier.fillMaxWidth())
+            downloaderContent()
+        }
+    }
+}
+
+@Composable
 private fun HeaderSection(modifier: Modifier = Modifier) {
     val deviceType = LocalDeviceType.current
+    val titleText = stringResource(R.string.downloader_title)
+    val targetText = stringResource(R.string.target_title)
+    val highlightColor = colors.alwaysPurple
+    val highlightedTitle = remember(titleText, targetText, highlightColor) {
+        highlightText(
+            text = titleText,
+            target = targetText,
+            color = highlightColor
+        )
+    }
+
     Row(
         modifier = modifier,
         verticalAlignment = CenterVertically,
         horizontalArrangement = SpaceBetween
     ) {
         Column(
-            modifier = Modifier.weight(if (deviceType == PHONE) 1f else 1.3f),
+            modifier = Modifier.weight(if (deviceType == PHONE) 1f else 1.25f),
             verticalArrangement = spacedBy(Dp6)
         ) {
             Text(
-                text = highlightText(
-                    text = stringResource(R.string.downloader_title),
-                    target = stringResource(R.string.target_title),
-                    color = colors.alwaysPurple
-                ),
+                text = highlightedTitle,
                 color = colors.blackWhite,
                 style = typography.h2
             )
@@ -962,7 +1023,7 @@ private fun HeaderSection(modifier: Modifier = Modifier) {
         }
         Image(
             modifier = Modifier
-                .weight(if (deviceType == PHONE) 1f else 0.7f)
+                .weight(if (deviceType == PHONE) 1f else 0.75f)
                 .then(
                     if (deviceType != PHONE) Modifier.sizeIn(maxHeight = Dp150) else Modifier
                 ),
@@ -990,7 +1051,6 @@ private fun DownloaderSection(
     onClickDownload: (String) -> Unit
 ) {
     val urlState = urlProvider()
-    val urlText = urlState.text.toString()
 
     Card(
         modifier = modifier,
@@ -1029,25 +1089,15 @@ private fun DownloaderSection(
                         }
                     },
                     trailingContent = {
-                        MeverButton(
-                            modifier = Modifier.size(Dp40),
-                            title = "",
-                            buttonType = Filled(
-                                backgroundColor = colors.alwaysPurple,
-                                contentColor = colors.alwaysWhiteBlack
-                            ),
-                            shape = CircleShape,
-                            isEnabled = getPlatformType(urlText.trim()) != ALL && isLoading.not(),
-                            isLoading = isLoading
-                        ) {
-                            onClickWithAds(
-                                buttonClickCount = getButtonClickCount,
-                                adsThreshold = adsThreshold,
-                                onIncrementClickCount = { onIncrementClickCount() },
-                                onShowAds = { onShowAds(urlText.trim()) },
-                                onClickAction = { if (isLoading.not()) onClickDownload(urlText.trim()) }
-                            )
-                        }
+                        DownloaderActionButton(
+                            urlState = urlState,
+                            isLoading = isLoading,
+                            getButtonClickCount = getButtonClickCount,
+                            adsThreshold = adsThreshold,
+                            onIncrementClickCount = onIncrementClickCount,
+                            onShowAds = onShowAds,
+                            onClickDownload = onClickDownload
+                        )
                     }
                 )
                 if (showSupportedPlatform) {
@@ -1074,25 +1124,7 @@ private fun DownloaderSection(
                             horizontalArrangement = spacedBy(Dp16)
                         ) {
                             Row(horizontalArrangement = spacedBy(Dp6)) {
-                                val displayedPlatforms = listOf(
-                                    FACEBOOK,
-                                    INSTAGRAM,
-                                    TIKTOK,
-                                    X,
-                                    PINTEREST
-                                )
-                                val otherCount = PlatformType.entries.count {
-                                    it !in displayedPlatforms && it !in listOf(
-                                        AI,
-                                        ALL,
-                                        EXPLORE,
-                                        YOUTUBE,
-                                        YOUTUBE_MUSIC,
-                                        DOUYIN
-                                    )
-                                }
-
-                                displayedPlatforms.forEach { type ->
+                                DisplayedPlatforms.forEach { type ->
                                     MeverIcon(
                                         icon = getPlatformIcon(type.platformName),
                                         iconShadowColor = colors.purpleTransparent,
@@ -1112,7 +1144,7 @@ private fun DownloaderSection(
                                     contentAlignment = Center
                                 ) {
                                     Text(
-                                        text = "+$otherCount",
+                                        text = "+$OtherPlatformsCount",
                                         textAlign = TextAlign.Center,
                                         style = typography.bodyBold3,
                                         color = colors.alwaysPurple
@@ -1171,20 +1203,63 @@ private fun DownloaderSection(
 }
 
 @Composable
+private fun DownloaderActionButton(
+    urlState: TextFieldState,
+    isLoading: Boolean,
+    getButtonClickCount: Int,
+    adsThreshold: Int,
+    onIncrementClickCount: () -> Unit,
+    onShowAds: (String) -> Unit,
+    onClickDownload: (String) -> Unit
+) {
+    val isSupportedUrl by remember(urlState) {
+        derivedStateOf { getPlatformType(urlState.text.toString().trim()) != ALL }
+    }
+
+    MeverButton(
+        modifier = Modifier.size(Dp40),
+        title = "",
+        buttonType = Filled(
+            backgroundColor = colors.alwaysPurple,
+            contentColor = colors.alwaysWhiteBlack
+        ),
+        shape = CircleShape,
+        isEnabled = isSupportedUrl && isLoading.not(),
+        isLoading = isLoading
+    ) {
+        val trimmedUrl = urlState.text.toString().trim()
+        onClickWithAds(
+            buttonClickCount = getButtonClickCount,
+            adsThreshold = adsThreshold,
+            onIncrementClickCount = onIncrementClickCount,
+            onShowAds = { onShowAds(trimmedUrl) },
+            onClickAction = { if (isLoading.not()) onClickDownload(trimmedUrl) }
+        )
+    }
+}
+
+@Composable
 private fun QuickToolsSection(
     featuresCard: List<FeatureCard>,
     isPhoneDevice: Boolean,
-    downloadSize: Int,
+    columns: Int,
     isProActive: Boolean,
     modifier: Modifier = Modifier,
     onClick: (NavKey) -> Unit
 ) {
+    val visibleCount = if (columns >= 3) 3 else 2
+    val visibleRows = remember(featuresCard, visibleCount, columns) {
+        featuresCard.take(visibleCount).chunked(columns)
+    }
+
     Column(
         modifier = modifier,
-        verticalArrangement = spacedBy(Dp24)
+        verticalArrangement = spacedBy(Dp16)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = Dp8),
             verticalAlignment = CenterVertically,
             horizontalArrangement = SpaceBetween
         ) {
@@ -1193,7 +1268,7 @@ private fun QuickToolsSection(
                 style = typography.h3,
                 color = colors.blackWhite
             )
-            if (isPhoneDevice || downloadSize < 4) Text(
+            if (isPhoneDevice || featuresCard.size > visibleCount) Text(
                 modifier = Modifier.onCustomClick {
                     onClick(QuickToolLandingRoute(featureCards = featuresCard))
                 },
@@ -1203,14 +1278,14 @@ private fun QuickToolsSection(
             )
         }
 
-        if (isPhoneDevice) {
+        visibleRows.forEach { rowCards ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Max),
                 horizontalArrangement = spacedBy(Dp16)
             ) {
-                featuresCard.take(2).forEach { data ->
+                rowCards.forEach { data ->
                     MeverFeatureCard(
                         modifier = Modifier
                             .weight(1f)
@@ -1222,25 +1297,13 @@ private fun QuickToolsSection(
                         maxLinesDesc = 2,
                         titleStyle = typography.bodyBold2,
                         descStyle = typography.body3,
-                        showProBadge = data.toolsType.isPro && !isProActive
+                        showProBadge = data.toolsType.isPro && isProActive.not()
                     ) { onClick(data.toolsType.getRoute()) }
+                }
+                repeat(columns - rowCards.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
-        } else {
-            featuresCard
-                .take(downloadSize.coerceAtLeast(2))
-                .forEach { data ->
-                    MeverFeatureCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        icon = data.icon,
-                        title = data.featureName,
-                        desc = data.featureDesc,
-                        cardColor = data.toolsType.getCardColor(),
-                        titleStyle = typography.bodyBold2,
-                        descStyle = typography.body3,
-                        showProBadge = data.toolsType.isPro && !isProActive
-                    ) { onClick(data.toolsType.getRoute()) }
-                }
         }
     }
 }
@@ -1250,7 +1313,7 @@ private fun RecentlyDownloadedSection(
     downloadList: List<DownloadModel>,
     isScreenReady: Boolean,
     modifier: Modifier = Modifier,
-    isPhoneDevice: Boolean = true,
+    columns: Int = 1,
     onClickViewAll: () -> Unit,
     onClickDelete: (DownloadModel) -> Unit,
     onClickShare: (DownloadModel) -> Unit,
@@ -1284,40 +1347,88 @@ private fun RecentlyDownloadedSection(
             enter = fadeIn(),
             exit = fadeOut()
         ) {
+            val effectiveColumns = columns.coerceAtMost(downloadList.size)
             if (downloadList.isEmpty()) {
                 MeverEmptyItem(
                     modifier = Modifier.fillMaxWidth(),
                     imageSize = Dp160,
                     title = stringResource(R.string.no_downloads),
                     description = stringResource(R.string.empty_list_desc),
-                    isHorizontal = isPhoneDevice
+                    isHorizontal = true
                 )
+            } else if (effectiveColumns > 1) {
+                val downloadRows = remember(downloadList, effectiveColumns) {
+                    downloadList.chunked(effectiveColumns)
+                }
+                Column(verticalArrangement = spacedBy(Dp24)) {
+                    downloadRows.forEach { rowDownloads ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = spacedBy(Dp24)
+                        ) {
+                            rowDownloads.forEach { download ->
+                                key(download.id) {
+                                    MeverCard(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(Dp12)),
+                                        paddingValues = ZeroPaddingValues,
+                                        cardArgs = MeverCardArgs(
+                                            source = download.url,
+                                            tag = download.tag,
+                                            fileName = download.fileName,
+                                            status = download.status,
+                                            progress = download.progress,
+                                            total = download.total,
+                                            path = download.path,
+                                            urlThumbnail = download.metaData,
+                                            icon = getPlatformIcon(download.tag),
+                                            iconShadowColor = colors.purpleTransparent,
+                                            iconBackgroundColor = colors.whiteDark,
+                                            iconSize = Dp24,
+                                            iconPadding = Dp5
+                                        ),
+                                        onClickDelete = { onClickDelete(download) },
+                                        onClickShare = { onClickShare(download) },
+                                        onClickLong = { onClickLong(download) },
+                                        onClickCard = { onClickCard(download) }
+                                    )
+                                }
+                            }
+                            repeat(effectiveColumns - rowDownloads.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
             } else {
-                Column(verticalArrangement = spacedBy(Dp32)) {
+                Column(verticalArrangement = spacedBy(Dp24)) {
                     downloadList.forEach { download ->
-                        MeverCard(
-                            modifier = Modifier.clip(RoundedCornerShape(Dp12)),
-                            paddingValues = PaddingValues(),
-                            cardArgs = MeverCardArgs(
-                                source = download.url,
-                                tag = download.tag,
-                                fileName = download.fileName,
-                                status = download.status,
-                                progress = download.progress,
-                                total = download.total,
-                                path = download.path,
-                                urlThumbnail = download.metaData,
-                                icon = getPlatformIcon(download.tag),
-                                iconShadowColor = colors.purpleTransparent,
-                                iconBackgroundColor = colors.whiteDark,
-                                iconSize = Dp24,
-                                iconPadding = Dp5
-                            ),
-                            onClickDelete = { onClickDelete(download) },
-                            onClickShare = { onClickShare(download) },
-                            onClickLong = { onClickLong(download) },
-                            onClickCard = { onClickCard(download) }
-                        )
+                        key(download.id) {
+                            MeverCard(
+                                modifier = Modifier.clip(RoundedCornerShape(Dp12)),
+                                paddingValues = ZeroPaddingValues,
+                                cardArgs = MeverCardArgs(
+                                    source = download.url,
+                                    tag = download.tag,
+                                    fileName = download.fileName,
+                                    status = download.status,
+                                    progress = download.progress,
+                                    total = download.total,
+                                    path = download.path,
+                                    urlThumbnail = download.metaData,
+                                    icon = getPlatformIcon(download.tag),
+                                    iconShadowColor = colors.purpleTransparent,
+                                    iconBackgroundColor = colors.whiteDark,
+                                    iconSize = Dp24,
+                                    iconPadding = Dp5
+                                ),
+                                onClickDelete = { onClickDelete(download) },
+                                onClickShare = { onClickShare(download) },
+                                onClickLong = { onClickLong(download) },
+                                onClickCard = { onClickCard(download) }
+                            )
+                        }
                     }
                 }
             }
@@ -1330,7 +1441,7 @@ private fun RecentlyDownloadedSection(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(Dp12)),
-                        paddingValues = PaddingValues()
+                        paddingValues = ZeroPaddingValues
                     )
                 }
             }

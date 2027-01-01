@@ -90,7 +90,7 @@ internal class QuickToolVideoToAudioViewModel @Inject constructor(
 
     fun convertToAudio(onSuccess: () -> Unit = {}) {
         val video = _uiState.value.selectedVideo ?: return
-        if (_uiState.value.isConverting || !video.hasAudioTrack) return
+        if (_uiState.value.isConverting || video.hasAudioTrack.not()) return
 
         val desiredName = outputFileNameState.text.toString().trim()
         _uiState.update {

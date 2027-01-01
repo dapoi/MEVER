@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -50,17 +51,19 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.BottomCenter
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Alignment.Companion.TopEnd
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ColorFilter.Companion.tint
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.dapascript.mever.core.common.R
 import com.dapascript.mever.core.common.base.BaseScreen
@@ -74,8 +77,8 @@ import com.dapascript.mever.core.common.ui.component.MeverImage
 import com.dapascript.mever.core.common.ui.component.MeverTextField
 import com.dapascript.mever.core.common.ui.component.meverShimmer
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
-import com.dapascript.mever.core.common.ui.theme.Dimens.Dp150
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp2
@@ -105,6 +108,11 @@ import com.dapascript.mever.core.navigation.helper.Navigator
 import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute
 import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionContentDetailRoute.Content
 import com.dapascript.mever.core.navigation.route.CollectionScreenRoute.CollectionLandingRoute
+import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolArtImageAttr.ArtworkCardShape
+import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolArtImageAttr.ArtworkDetailImageShape
+import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolArtImageAttr.ArtworkImageTopShape
+import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolArtImageAttr.HtmlTagRegex
+import com.dapascript.mever.feature.quicktool.screen.attr.QuickToolArtImageAttr.ShimmerItemShape
 import com.dapascript.mever.feature.quicktool.viewmodel.QuickToolArtImageViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -157,6 +165,7 @@ internal fun QuickToolArtImageScreen(
     }
 
     BaseScreen(
+        lockOrientation = deviceType == PHONE,
         topBarArgs = TopBarArgs(
             title = if (isExpanded.value.not()) stringResource(R.string.art_image) else ""
         ),
@@ -291,20 +300,29 @@ internal fun QuickToolArtImageScreen(
             }
         }
 
-        Box {
+        val isPhone = deviceType == PHONE
+        val horizontalPadding = if (isPhone) Dp24 else Dp32
+
+        Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .padding(top = Dp64)
                     .fadingEdge(
                         side = Bottom,
                         isVisible = showBottomFade
-                    )
+                    ),
+                horizontalAlignment = CenterHorizontally
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .onGloballyPositioned { titleHeight = it.size.height }
+                        .then(
+                            if (isPhone) Modifier.fillMaxWidth()
+                            else Modifier
+                                .widthIn(max = Dp1160)
+                                .fillMaxWidth()
+                        )
+                        .onSizeChanged { titleHeight = it.height }
                 ) {
                     Spacer(modifier = Modifier.height(Dp16))
                     AnimatedVisibility(
@@ -313,7 +331,7 @@ internal fun QuickToolArtImageScreen(
                         exit = shrinkVertically() + fadeOut()
                     ) {
                         Column(
-                            modifier = Modifier.padding(horizontal = Dp24),
+                            modifier = Modifier.padding(horizontal = horizontalPadding),
                             verticalArrangement = spacedBy(Dp8)
                         ) {
                             Text(
@@ -332,7 +350,7 @@ internal fun QuickToolArtImageScreen(
                     MeverTextField(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = Dp24)
+                            .padding(horizontal = horizontalPadding)
                             .background(colors.whiteDark),
                         context = context,
                         value = query,
@@ -359,67 +377,82 @@ internal fun QuickToolArtImageScreen(
                     color = colors.blackWhite.copy(alpha = 0.12f)
                 )
                 Spacer(modifier = Modifier.height(Dp1))
-                artworks?.let { result ->
-                    if (result.isNotEmpty()) LazyVerticalStaggeredGrid(
-                        modifier = Modifier.fillMaxSize(),
-                        state = gridState,
-                        columns = if (deviceType == PHONE) StaggeredGridCells.Fixed(2)
-                        else StaggeredGridCells.Adaptive(Dp150),
-                        contentPadding = PaddingValues(
-                            start = Dp24,
-                            end = Dp24,
-                            top = Dp24,
-                            bottom = Dp160
-                        ),
-                        verticalItemSpacing = Dp16,
-                        horizontalArrangement = spacedBy(Dp16)
-                    ) {
-                        itemsIndexed(
-                            items = result,
-                            key = { _, item -> item.id },
-                            contentType = { _, item -> item.imageUrl }
-                        ) { index, item ->
-                            ArtworkCard(
-                                artwork = item,
-                                index = index,
-                                onClick = { selectedArtwork = item }
-                            )
-                        }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = TopCenter
+                ) {
+                    val gridModifier = if (isPhone) Modifier.fillMaxSize()
+                    else Modifier
+                        .widthIn(max = Dp1160)
+                        .fillMaxSize()
 
-                        if (isPagingLoading) {
-                            item(span = StaggeredGridItemSpan.FullLine) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = Dp16),
-                                    contentAlignment = Alignment.Center
+                    artworks?.let { result ->
+                        if (result.isNotEmpty()) LazyVerticalStaggeredGrid(
+                            modifier = gridModifier,
+                            state = gridState,
+                            columns = if (isPhone) StaggeredGridCells.Fixed(2)
+                            else StaggeredGridCells.Adaptive(200.dp),
+                            contentPadding = PaddingValues(
+                                start = horizontalPadding,
+                                end = horizontalPadding,
+                                top = Dp24,
+                                bottom = Dp160
+                            ),
+                            verticalItemSpacing = Dp16,
+                            horizontalArrangement = spacedBy(Dp16)
+                        ) {
+                            itemsIndexed(
+                                items = result,
+                                key = { _, item -> item.id },
+                                contentType = { _, _ -> "artwork_card" }
+                            ) { index, item ->
+                                ArtworkCard(
+                                    artwork = item,
+                                    index = index,
+                                    onClick = { selectedArtwork = item }
+                                )
+                            }
+
+                            if (isPagingLoading) {
+                                item(
+                                    key = "paging_loader",
+                                    contentType = "paging_loader",
+                                    span = StaggeredGridItemSpan.FullLine
                                 ) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(Dp24),
-                                        color = colors.alwaysPurple,
-                                        strokeWidth = Dp2
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = Dp16),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(Dp24),
+                                            color = colors.alwaysPurple,
+                                            strokeWidth = Dp2
+                                        )
+                                    }
                                 }
                             }
+                        } else ArtworkNotFoundComponent()
+                    } ?: LazyVerticalGrid(
+                        modifier = gridModifier.padding(horizontal = horizontalPadding),
+                        columns = if (isPhone) GridCells.Fixed(2)
+                        else GridCells.Adaptive(200.dp),
+                        contentPadding = PaddingValues(vertical = Dp24),
+                        verticalArrangement = spacedBy(Dp16),
+                        horizontalArrangement = spacedBy(Dp16)
+                    ) {
+                        items(20) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(0.9f)
+                                    .clip(ShimmerItemShape)
+                                    .meverShimmer()
+                            )
                         }
-                    } else ArtworkNotFoundComponent()
-                } ?: LazyVerticalGrid(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = Dp24),
-                    columns = if (deviceType == PHONE) GridCells.Fixed(2)
-                    else GridCells.Adaptive(Dp150),
-                    contentPadding = PaddingValues(vertical = Dp24),
-                    verticalArrangement = spacedBy(Dp16),
-                    horizontalArrangement = spacedBy(Dp16)
-                ) {
-                    items(20) {
-                        Box(
-                            modifier = Modifier
-                                .size(Dp150)
-                                .clip(RoundedCornerShape(Dp8))
-                                .meverShimmer()
-                        )
                     }
                 }
             }
@@ -443,22 +476,22 @@ private fun ArtworkCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(elevation = DpHalf, shape = RoundedCornerShape(Dp16))
-            .background(color = colors.whiteDarkGray, shape = RoundedCornerShape(Dp16))
+            .shadow(elevation = DpHalf, shape = ArtworkCardShape)
+            .background(color = colors.whiteDarkGray, shape = ArtworkCardShape)
             .border(
                 width = DpHalf,
                 color = colors.blackWhite.copy(alpha = 0.08f),
-                shape = RoundedCornerShape(Dp16)
+                shape = ArtworkCardShape
             )
-            .clip(RoundedCornerShape(Dp16))
-            .clickable { onClick() }
+            .clip(ArtworkCardShape)
+            .clickable(onClick = onClick)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             MeverImage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(if (index % 3 == 0) 0.85f else if (index % 2 == 0) 1.25f else 1.0f)
-                    .clip(RoundedCornerShape(topStart = Dp16, topEnd = Dp16)),
+                    .clip(ArtworkImageTopShape),
                 source = artwork.thumbnailUrl.ifEmpty { artwork.imageUrl }
             )
             if (artwork.dateDisplay.isNotEmpty()) {
@@ -538,7 +571,7 @@ private fun ArtworkDetailSheetContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(Dp250)
-                    .clip(RoundedCornerShape(Dp12)),
+                    .clip(ArtworkDetailImageShape),
                 source = artwork.imageUrl
             )
             Text(
@@ -565,7 +598,7 @@ private fun ArtworkDetailSheetContent(
                 )
             }
             val cleanDescription = remember(artwork.description) {
-                artwork.description.replace(Regex("<[^>]*>"), "").trim()
+                artwork.description.replace(HtmlTagRegex, "").trim()
             }
             if (cleanDescription.isNotEmpty()) {
                 Text(

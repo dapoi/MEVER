@@ -16,7 +16,7 @@ import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.TopEnd
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -36,6 +36,14 @@ import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
 import com.dapascript.mever.core.common.util.onCustomClick
+
+private val FeatureCardShape = RoundedCornerShape(Dp12)
+private val FeatureIconShape = RoundedCornerShape(Dp8)
+private val ProBadgeShape = RoundedCornerShape(bottomStart = Dp10)
+private val ProBadgePadding = PaddingValues(horizontal = Dp8, vertical = Dp4)
+private val GrayscaleColorFilter = ColorFilter.colorMatrix(
+    ColorMatrix().apply { setToSaturation(0f) }
+)
 
 @Composable
 fun MeverFeatureCard(
@@ -71,24 +79,29 @@ fun MeverFeatureCard(
                 else Modifier.border(
                     width = DpHalf,
                     color = if (isDoodle) colors.blackWhite.copy(alpha = 0.1f) else cardColor.copy(alpha = 0.8f),
-                    shape = RoundedCornerShape(Dp12)
+                    shape = FeatureCardShape
                 )
             )
             .background(
                 color = colors.whiteDarkGray,
-                shape = RoundedCornerShape(Dp12)
+                shape = FeatureCardShape
             )
-            .clip(RoundedCornerShape(Dp12))
-            .drawBehind {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(glowColor, Color.Transparent),
-                        center = Offset(size.width / 2f, size.height),
-                        radius = size.width * 0.8f
-                    ),
-                    center = Offset(size.width / 2f, size.height),
-                    radius = size.width * 0.8f
+            .clip(FeatureCardShape)
+            .drawWithCache {
+                val center = Offset(size.width / 2f, size.height)
+                val radius = (size.width * 0.8f).coerceAtLeast(1f)
+                val brush = Brush.radialGradient(
+                    colors = listOf(glowColor, Color.Transparent),
+                    center = center,
+                    radius = radius
                 )
+                onDrawBehind {
+                    drawCircle(
+                        brush = brush,
+                        center = center,
+                        radius = radius
+                    )
+                }
             }
             .onCustomClick { onClick() }
     ) {
@@ -100,14 +113,14 @@ fun MeverFeatureCard(
             Box(
                 modifier = Modifier
                     .size(Dp40)
-                    .clip(RoundedCornerShape(Dp8))
+                    .clip(FeatureIconShape)
                     .background(color = iconBgColor),
                 contentAlignment = Center
             ) {
                 MeverImage(
                     modifier = Modifier.size(Dp24),
                     source = icon,
-                    colorFilter = if (isDoodle) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null
+                    colorFilter = if (isDoodle) GrayscaleColorFilter else null
                 )
             }
             Spacer(modifier = Modifier.size(Dp12))
@@ -133,8 +146,8 @@ fun MeverFeatureCard(
         if (showProBadge) {
             MeverProBadge(
                 modifier = Modifier.align(TopEnd),
-                shape = RoundedCornerShape(bottomStart = Dp10),
-                contentPadding = PaddingValues(horizontal = Dp8, vertical = Dp4)
+                shape = ProBadgeShape,
+                contentPadding = ProBadgePadding
             )
         }
     }

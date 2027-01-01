@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,15 +42,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Alignment.Companion.CenterVertically
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow.Companion.Ellipsis
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.dapascript.mever.core.common.R
 import com.dapascript.mever.core.common.base.BaseScreen
@@ -89,6 +92,8 @@ import com.dapascript.mever.core.common.ui.theme.comicSansFamily
 import com.dapascript.mever.core.common.ui.theme.poppinsFamily
 import com.dapascript.mever.core.common.util.AppIconType
 import com.dapascript.mever.core.common.util.AppIconType.Default
+import com.dapascript.mever.core.common.util.DeviceType.PHONE
+import com.dapascript.mever.core.common.util.LocalDeviceType
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
 import com.dapascript.mever.core.navigation.helper.Navigator
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingPaywallRoute
@@ -101,51 +106,55 @@ import kotlinx.coroutines.launch
 internal fun SettingThemeScreen(
     navigator: Navigator,
     args: SettingThemeRoute,
+    isEmbedded: Boolean = false,
     viewModel: SettingThemeViewModel = hiltViewModel()
 ) = with(viewModel) {
     val context = LocalContext.current
+    val deviceType = LocalDeviceType.current
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     var themeType by remember { mutableStateOf(args.themeType) }
     var titleHeight by rememberSaveable { mutableIntStateOf(0) }
-    val isExpanded by remember { derivedStateOf { scrollState.value < titleHeight / 2 } }
+    val isExpanded by remember {
+        derivedStateOf { titleHeight == 0 || scrollState.value < titleHeight / 2 }
+    }
     var pendingAppIcon by remember { mutableStateOf<AppIconType?>(null) }
     val isProActive = isProActive.collectAsStateValue()
     val rawPalette = themePalette.collectAsStateValue()
     val selectedPalette = remember(rawPalette, isProActive) {
-        if (isProActive || !rawPalette.isProOnly) rawPalette
+        if (isProActive || rawPalette.isProOnly.not()) rawPalette
         else CLASSIC
     }
     val rawIcon = appIcon.collectAsStateValue()
     val selectedIcon = remember(rawIcon, isProActive) {
-        if (isProActive || !rawIcon.isProOnly) rawIcon
+        if (isProActive || rawIcon.isProOnly.not()) rawIcon
         else Default
     }
 
-    BaseScreen(
-        topBarArgs = TopBarArgs(title = if (isExpanded.not()) stringResource(R.string.appearance_and_icons) else ""),
-        onBackHandler = { navigator.navigateBack() }
-    ) {
-        LaunchedEffect(scrollState, titleHeight) {
-            snapshotFlow { scrollState.isScrollInProgress }
-                .filter { scroll -> scroll.not() }
-                .collect {
-                    if (titleHeight == 0) return@collect
-                    val threshold = titleHeight / 2
-                    if (scrollState.value in (threshold + 1)..<titleHeight) {
-                        scope.launch { scrollState.animateScrollTo(titleHeight) }
-                    } else if (scrollState.value in 1..threshold) {
-                        scope.launch { scrollState.animateScrollTo(0) }
+    val screenContent: @Composable () -> Unit = {
+        if (isEmbedded.not()) {
+            LaunchedEffect(scrollState, titleHeight) {
+                snapshotFlow { scrollState.isScrollInProgress }
+                    .filter { scroll -> scroll.not() }
+                    .collect {
+                        if (titleHeight == 0) return@collect
+                        val threshold = titleHeight / 2
+                        if (scrollState.value in (threshold + 1)..<titleHeight) {
+                            scope.launch { scrollState.animateScrollTo(titleHeight) }
+                        } else if (scrollState.value in 1..threshold) {
+                            scope.launch { scrollState.animateScrollTo(0) }
+                        }
                     }
-                }
+            }
         }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = Dp64)
+                .then(if (isEmbedded) Modifier else Modifier.padding(top = Dp64)),
+            contentAlignment = TopCenter
         ) {
-            if (isExpanded.not()) HorizontalDivider(
+            if (isEmbedded.not() && isExpanded.not()) HorizontalDivider(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = Dp1)
@@ -156,14 +165,20 @@ internal fun SettingThemeScreen(
             CompositionLocalProvider(LocalOverscrollFactory provides null) {
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxHeight()
+                        .then(
+                            if (deviceType == PHONE || isEmbedded) Modifier.fillMaxWidth()
+                            else Modifier
+                                .widthIn(max = 760.dp)
+                                .fillMaxWidth()
+                        )
                         .verticalScroll(scrollState)
                         .padding(bottom = Dp80)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .onGloballyPositioned { titleHeight = it.size.height }
+                            .onSizeChanged { if (titleHeight != it.height) titleHeight = it.height }
                     ) {
                         Spacer(modifier = Modifier.height(Dp16))
                         Text(
@@ -410,7 +425,7 @@ internal fun SettingThemeScreen(
                                     .clickable {
                                         if (isLocked) {
                                             navigator.navigate(SettingPaywallRoute)
-                                        } else if (!isSelected) {
+                                        } else if (isSelected.not()) {
                                             pendingAppIcon = iconType
                                         }
                                     },
@@ -487,5 +502,16 @@ internal fun SettingThemeScreen(
                 }
             }
         }
+    }
+
+    if (isEmbedded) {
+        screenContent()
+    } else {
+        BaseScreen(
+            lockOrientation = deviceType == PHONE,
+            topBarArgs = TopBarArgs(title = if (isExpanded.not()) stringResource(R.string.appearance_and_icons) else ""),
+            onBackHandler = { navigator.navigateBack() },
+            content = screenContent
+        )
     }
 }

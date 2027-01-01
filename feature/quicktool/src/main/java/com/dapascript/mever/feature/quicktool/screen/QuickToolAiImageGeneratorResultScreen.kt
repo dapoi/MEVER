@@ -12,6 +12,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,12 +41,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment.Companion.BottomCenter
 import androidx.compose.ui.Alignment.Companion.Center
+import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Alignment.Companion.CenterVertically
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Alignment.Companion.TopEnd
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -68,6 +71,7 @@ import com.dapascript.mever.core.common.ui.component.MeverPermissionHandler
 import com.dapascript.mever.core.common.ui.component.meverShimmer
 import com.dapascript.mever.core.common.ui.component.rememberInterstitialAd
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp10
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp120
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp150
@@ -79,6 +83,7 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp48
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp52
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp720
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
@@ -87,6 +92,7 @@ import com.dapascript.mever.core.common.ui.theme.TextDimens.Sp18
 import com.dapascript.mever.core.common.util.DeviceType
 import com.dapascript.mever.core.common.util.DeviceType.PHONE
 import com.dapascript.mever.core.common.util.LocalActivity
+import com.dapascript.mever.core.common.util.isWideTablet
 import com.dapascript.mever.core.common.util.LocalDeviceType
 import com.dapascript.mever.core.common.util.changeToCurrentDate
 import com.dapascript.mever.core.common.util.copyToClipboard
@@ -148,6 +154,7 @@ internal fun QuickToolAiImageGeneratorResultScreen(
     }
 
     BaseScreen(
+        lockOrientation = deviceType == PHONE,
         topBarArgs = TopBarArgs(title = stringResource(R.string.ai_image_generator)),
         useNavigationBarsPadding = true,
         onBackHandler = {
@@ -353,7 +360,7 @@ internal fun QuickToolAiImageGeneratorResultScreen(
                 onClickShare = {
                     scope.launch {
                         val cachePath = File(context.cacheDir, "images")
-                        if (!cachePath.exists()) cachePath.mkdirs()
+                        if (cachePath.exists().not()) cachePath.mkdirs()
                         val cacheFile = File(cachePath, "shared_image.png")
                         val bitmap = fetchPhotoFromUrl(imageResult?.imagesUrl.orEmpty())
 
@@ -431,179 +438,89 @@ private fun ImageGeneratorResultContent(
     onClickRegenerate: () -> Unit,
     onClickDownload: () -> Unit,
     onClickImage: () -> Unit
-) = Box(modifier = modifier) {
-    if (deviceType == PHONE) Column(
-        modifier = Modifier
-            .matchParentSize()
-            .padding(horizontal = Dp24)
-            .navigationBarsPadding()
-            .verticalScroll(scrollState),
-        verticalArrangement = spacedBy(Dp16)
+) = BoxWithConstraints(modifier = modifier) {
+    val isPhone = deviceType == PHONE
+    val isWideTablet = isWideTablet(deviceType)
+    val horizontalPadding = if (isPhone) Dp24 else Dp32
+    val contentMaxWidth = if (isWideTablet) Dp1160 else Dp720
+    val menuActions = remember(context, hasCopied) { getMenuActions(context, hasCopied) }
+
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = TopCenter
     ) {
-        Box(
+        if (isWideTablet.not()) Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(Dp12))
-                .onCustomClick(onClick = onClickImage)
+                .then(
+                    if (isPhone) Modifier.fillMaxSize()
+                    else Modifier
+                        .widthIn(max = contentMaxWidth)
+                        .fillMaxSize()
+                )
+                .padding(horizontal = horizontalPadding)
+                .navigationBarsPadding()
+                .verticalScroll(scrollState),
+            verticalArrangement = spacedBy(Dp16)
         ) {
-            MeverImage(
-                modifier = Modifier.fillMaxSize(),
-                source = urlImage
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(Dp16),
-                contentAlignment = TopEnd
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(Dp32)
-                        .background(
-                            color = colors.blackWhite.copy(alpha = 0.4f),
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Center
-                ) {
-                    Icon(
-                        modifier = Modifier.size(Dp20),
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_fullscreen),
-                        tint = colors.alwaysWhite,
-                        contentDescription = null
-                    )
-                }
-            }
-        }
-        Text(
-            text = stringResource(R.string.prompt),
-            style = typography.bodyBold1,
-            color = colors.blackWhite
-        )
-        MeverAutoSizableTextField(
-            heightFreeTextContainer = Dp150,
-            value = promptText,
-            isReadOnly = true,
-            fontSize = Sp18,
-            minFontSize = Sp14,
-            maxLines = 4
-        ) {}
-        getMenuActions(context, hasCopied).forEach { (title, icon) ->
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(elevation = Dp2, shape = RoundedCornerShape(Dp12))
-                    .background(color = colors.whiteDarkGray, shape = RoundedCornerShape(Dp12))
+                    .aspectRatio(1f)
                     .clip(RoundedCornerShape(Dp12))
-                    .onCustomClick {
-                        when (icon) {
-                            R.drawable.ic_report -> onClickReport()
-                            R.drawable.ic_copy -> onClickCopy()
-                            R.drawable.ic_share -> onClickShare()
-                        }
-                    }
+                    .onCustomClick(onClick = onClickImage)
             ) {
-                Row(
-                    modifier = Modifier.padding(Dp10),
-                    horizontalArrangement = spacedBy(Dp8),
-                    verticalAlignment = CenterVertically
-                ) {
-                    Icon(
-                        modifier = Modifier.size(Dp20),
-                        imageVector = ImageVector.vectorResource(icon),
-                        tint = colors.blackWhite.copy(alpha = 0.4f),
-                        contentDescription = "Copy Prompt"
-                    )
-                    Text(
-                        text = title,
-                        style = typography.bodyBold2,
-                        color = colors.blackWhite
-                    )
-                }
-            }
-        }
-        MeverBannerAd(isProActive = isPro, modifier = Modifier.fillMaxWidth())
-        Spacer(modifier = Modifier.height(Dp120))
-    } else Row(
-        modifier = Modifier
-            .matchParentSize()
-            .padding(horizontal = Dp24)
-            .navigationBarsPadding()
-            .verticalScroll(scrollState),
-        horizontalArrangement = spacedBy(Dp16)
-    ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(Dp12))
-                .graphicsLayer {
-                    scaleY = 1.1f
-                    scaleX = 1.1f
-                    clip = true
-                }
-                .onCustomClick(onClick = onClickImage)
-        ) {
-            MeverImage(
-                modifier = Modifier.fillMaxSize(),
-                source = urlImage
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(Dp16),
-                contentAlignment = TopEnd
-            ) {
+                MeverImage(
+                    modifier = Modifier.fillMaxSize(),
+                    source = urlImage
+                )
                 Box(
                     modifier = Modifier
-                        .size(Dp32)
-                        .background(
-                            color = colors.blackWhite.copy(alpha = 0.4f),
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Center
+                        .fillMaxSize()
+                        .padding(Dp16),
+                    contentAlignment = TopEnd
                 ) {
-                    Icon(
-                        modifier = Modifier.size(Dp20),
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_fullscreen),
-                        tint = colors.alwaysWhite,
-                        contentDescription = null
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(Dp32)
+                            .background(
+                                color = colors.blackWhite.copy(alpha = 0.4f),
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Center
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(Dp20),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_fullscreen),
+                            tint = colors.alwaysWhite,
+                            contentDescription = null
+                        )
+                    }
                 }
             }
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = spacedBy(Dp16)
-        ) {
             Text(
                 text = stringResource(R.string.prompt),
                 style = typography.bodyBold1,
                 color = colors.blackWhite
             )
             MeverAutoSizableTextField(
-                heightFreeTextContainer = Dp120,
+                heightFreeTextContainer = Dp150,
                 value = promptText,
                 isReadOnly = true,
                 fontSize = Sp18,
                 minFontSize = Sp14,
                 maxLines = 4
             ) {}
-            Spacer(modifier = Modifier.weight(1f))
-            getMenuActions(context, hasCopied).forEach { (title, icon) ->
+            menuActions.forEach { (title, icon) ->
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .shadow(elevation = Dp2, shape = RoundedCornerShape(Dp12))
-                        .background(
-                            color = colors.whiteDarkGray,
-                            shape = RoundedCornerShape(Dp12)
-                        )
+                        .background(color = colors.whiteDarkGray, shape = RoundedCornerShape(Dp12))
                         .clip(RoundedCornerShape(Dp12))
                         .onCustomClick {
                             when (icon) {
-                                R.drawable.ic_copy -> onClickCopy()
                                 R.drawable.ic_report -> onClickReport()
+                                R.drawable.ic_copy -> onClickCopy()
                                 R.drawable.ic_share -> onClickShare()
                             }
                         }
@@ -627,55 +544,157 @@ private fun ImageGeneratorResultContent(
                     }
                 }
             }
+            MeverBannerAd(isProActive = isPro, modifier = Modifier.fillMaxWidth())
+            Spacer(modifier = Modifier.height(Dp120))
+        } else Row(
+            modifier = Modifier
+                .widthIn(max = contentMaxWidth)
+                .fillMaxSize()
+                .padding(horizontal = horizontalPadding, vertical = Dp16)
+                .navigationBarsPadding()
+                .verticalScroll(scrollState),
+            horizontalArrangement = spacedBy(Dp24)
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(Dp12))
+                    .onCustomClick(onClick = onClickImage)
+            ) {
+                MeverImage(
+                    modifier = Modifier.fillMaxSize(),
+                    source = urlImage
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(Dp16),
+                    contentAlignment = TopEnd
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(Dp32)
+                            .background(
+                                color = colors.blackWhite.copy(alpha = 0.4f),
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Center
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(Dp20),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_fullscreen),
+                            tint = colors.alwaysWhite,
+                            contentDescription = null
+                        )
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = spacedBy(Dp16)
+            ) {
+                Text(
+                    text = stringResource(R.string.prompt),
+                    style = typography.bodyBold1,
+                    color = colors.blackWhite
+                )
+                MeverAutoSizableTextField(
+                    heightFreeTextContainer = Dp120,
+                    value = promptText,
+                    isReadOnly = true,
+                    fontSize = Sp18,
+                    minFontSize = Sp14,
+                    maxLines = 4
+                ) {}
+                menuActions.forEach { (title, icon) ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .shadow(elevation = Dp2, shape = RoundedCornerShape(Dp12))
+                            .background(
+                                color = colors.whiteDarkGray,
+                                shape = RoundedCornerShape(Dp12)
+                            )
+                            .clip(RoundedCornerShape(Dp12))
+                            .onCustomClick {
+                                when (icon) {
+                                    R.drawable.ic_copy -> onClickCopy()
+                                    R.drawable.ic_report -> onClickReport()
+                                    R.drawable.ic_share -> onClickShare()
+                                }
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(Dp10),
+                            horizontalArrangement = spacedBy(Dp8),
+                            verticalAlignment = CenterVertically
+                        ) {
+                            Icon(
+                                modifier = Modifier.size(Dp20),
+                                imageVector = ImageVector.vectorResource(icon),
+                                tint = colors.blackWhite.copy(alpha = 0.4f),
+                                contentDescription = "Copy Prompt"
+                            )
+                            Text(
+                                text = title,
+                                style = typography.bodyBold2,
+                                color = colors.blackWhite
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(Dp120))
+            }
         }
     }
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .align(BottomCenter)
+            .background(color = colors.whiteDark)
+            .navigationBarsPadding(),
+        horizontalAlignment = CenterHorizontally
     ) {
-        Column {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(color = colors.whiteDark)
-            ) {
-                if (scrollState.canScrollBackward || scrollState.canScrollForward) {
-                    HorizontalDivider(
-                        modifier = Modifier.fillMaxWidth(),
-                        thickness = Dp2,
-                        color = colors.blackWhite.copy(alpha = 0.12f)
-                    )
-                }
-                Row(
-                    modifier = Modifier
+        if (scrollState.canScrollBackward || scrollState.canScrollForward) {
+            HorizontalDivider(
+                modifier = Modifier.fillMaxWidth(),
+                thickness = Dp2,
+                color = colors.blackWhite.copy(alpha = 0.12f)
+            )
+        }
+        Row(
+            modifier = Modifier
+                .then(
+                    if (isPhone) Modifier.fillMaxWidth()
+                    else Modifier
+                        .widthIn(max = contentMaxWidth)
                         .fillMaxWidth()
-                        .padding(Dp24),
-                    horizontalArrangement = spacedBy(Dp8),
-                    verticalAlignment = CenterVertically
-                ) {
-                    MeverButton(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(Dp52),
-                        title = stringResource(R.string.regenerate),
-                        buttonType = Outlined(
-                            borderColor = colors.alwaysPurple,
-                            contentColor = colors.alwaysPurple
-                        )
-                    ) { onClickRegenerate() }
-                    MeverButton(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(Dp52),
-                        title = stringResource(R.string.download),
-                        buttonType = Filled(
-                            backgroundColor = colors.alwaysPurple,
-                            contentColor = colors.alwaysWhiteBlack
-                        )
-                    ) { onClickDownload() }
-                }
-            }
+                )
+                .padding(horizontal = horizontalPadding, vertical = Dp24),
+            horizontalArrangement = spacedBy(Dp8),
+            verticalAlignment = CenterVertically
+        ) {
+            MeverButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(Dp52),
+                title = stringResource(R.string.regenerate),
+                buttonType = Outlined(
+                    borderColor = colors.alwaysPurple,
+                    contentColor = colors.alwaysPurple
+                )
+            ) { onClickRegenerate() }
+            MeverButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(Dp52),
+                title = stringResource(R.string.download),
+                buttonType = Filled(
+                    backgroundColor = colors.alwaysPurple,
+                    contentColor = colors.alwaysWhiteBlack
+                )
+            ) { onClickDownload() }
         }
     }
 }
@@ -684,9 +703,16 @@ private fun ImageGeneratorResultContent(
 private fun ImageGeneratorLoading(
     deviceType: DeviceType,
     modifier: Modifier = Modifier
-) {
-    if (deviceType == PHONE) Column(
-        modifier = modifier,
+) = BoxWithConstraints(modifier = modifier, contentAlignment = TopCenter) {
+    val isPhone = deviceType == PHONE
+    val isWideTablet = isWideTablet(deviceType)
+    val contentMaxWidth = if (isWideTablet) Dp1160 else Dp720
+
+    if (isWideTablet.not()) Column(
+        modifier = if (isPhone) Modifier.fillMaxWidth()
+        else Modifier
+            .widthIn(max = contentMaxWidth)
+            .fillMaxWidth(),
         verticalArrangement = spacedBy(Dp16)
     ) {
         Box(
@@ -712,10 +738,15 @@ private fun ImageGeneratorLoading(
                     .meverShimmer()
             )
         }
-    } else Box(modifier = modifier) {
+    } else Column(
+        modifier = Modifier
+            .widthIn(max = contentMaxWidth)
+            .fillMaxWidth(),
+        verticalArrangement = spacedBy(Dp24)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = spacedBy(Dp16)
+            horizontalArrangement = spacedBy(Dp24)
         ) {
             Box(
                 modifier = Modifier
@@ -749,8 +780,7 @@ private fun ImageGeneratorLoading(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = Dp24)
-                .align(BottomCenter),
+                .padding(bottom = Dp24),
             horizontalArrangement = spacedBy(Dp16)
         ) {
             repeat(2) {

@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Alignment.Companion.Top
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -50,12 +54,15 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp40
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp6
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp720
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.MeverPink
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
 import com.dapascript.mever.core.common.ui.theme.MeverViolet
+import com.dapascript.mever.core.common.util.DeviceType.PHONE
+import com.dapascript.mever.core.common.util.LocalDeviceType
 import com.dapascript.mever.core.common.util.getNotificationPermission
 import com.dapascript.mever.core.common.util.navigateToNotificationSettings
 import com.dapascript.mever.core.common.util.notification.QuickDownloadNotificationHelper.cancelQuickDownloadNotification
@@ -63,24 +70,24 @@ import com.dapascript.mever.core.common.util.notification.QuickDownloadNotificat
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
 import com.dapascript.mever.core.navigation.helper.Navigator
 import com.dapascript.mever.core.navigation.route.SettingScreenRoute.SettingPaywallRoute
+import com.dapascript.mever.feature.setting.screen.attr.SettingQuickDownloadAttr.QuickTileSteps
 import com.dapascript.mever.feature.setting.viewmodel.SettingQuickDownloadViewModel
 
 @Composable
 internal fun SettingQuickDownloadScreen(
     navigator: Navigator,
+    isEmbedded: Boolean = false,
     viewModel: SettingQuickDownloadViewModel = hiltViewModel()
 ) = with(viewModel) {
     val context = LocalContext.current
+    val deviceType = LocalDeviceType.current
     val scrollState = rememberScrollState()
     val isQuickNotifEnabled = isQuickNotifEnabled.collectAsStateValue()
     val isProActive = isProActive.collectAsStateValue()
     var checkPermissions by remember { mutableStateOf<List<String>>(emptyList()) }
     var pendingEnableQuickNotif by remember { mutableStateOf(value = false) }
 
-    BaseScreen(
-        topBarArgs = TopBarArgs(title = stringResource(R.string.quick_download_notif_title)),
-        onBackHandler = { navigator.navigateBack() }
-    ) {
+    val screenContent: @Composable () -> Unit = {
         if (checkPermissions.isNotEmpty()) {
             MeverPermissionHandler(
                 permissions = checkPermissions,
@@ -113,14 +120,26 @@ internal fun SettingQuickDownloadScreen(
                 }
             )
         }
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = Dp64)
-                .verticalScroll(scrollState)
-                .padding(horizontal = Dp24, vertical = Dp16),
-            verticalArrangement = spacedBy(Dp20)
+                .then(if (isEmbedded) Modifier else Modifier.padding(top = Dp64))
+                .navigationBarsPadding(),
+            contentAlignment = TopCenter
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .then(
+                        if (deviceType == PHONE || isEmbedded) Modifier.fillMaxWidth()
+                        else Modifier
+                            .widthIn(max = Dp720)
+                            .fillMaxWidth()
+                    )
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = if (deviceType == PHONE) Dp24 else Dp32, vertical = Dp16),
+                verticalArrangement = spacedBy(Dp20)
+            ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -177,7 +196,7 @@ internal fun SettingQuickDownloadScreen(
                         MeverSwitch(
                             isChecked = isQuickNotifEnabled,
                             onCheckedChange = { isChecked ->
-                                if (!isProActive) {
+                                if (isProActive.not()) {
                                     navigator.navigate(SettingPaywallRoute)
                                     return@MeverSwitch
                                 }
@@ -251,14 +270,7 @@ internal fun SettingQuickDownloadScreen(
                         style = typography.body2,
                         color = colors.blackWhite.copy(alpha = 0.7f)
                     )
-                    val steps = listOf(
-                        R.string.quick_tile_step_1,
-                        R.string.quick_tile_step_2,
-                        R.string.quick_tile_step_3,
-                        R.string.quick_tile_step_4,
-                        R.string.quick_tile_step_5
-                    )
-                    steps.forEachIndexed { index, stepResId ->
+                    QuickTileSteps.forEachIndexed { index, stepResId ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = spacedBy(Dp12),
@@ -288,6 +300,18 @@ internal fun SettingQuickDownloadScreen(
                 }
             }
             Spacer(modifier = Modifier.height(Dp32))
+            }
         }
+    }
+
+    if (isEmbedded) {
+        screenContent()
+    } else {
+        BaseScreen(
+            lockOrientation = deviceType == PHONE,
+            topBarArgs = TopBarArgs(title = stringResource(R.string.quick_download_notif_title)),
+            onBackHandler = { navigator.navigateBack() },
+            content = screenContent
+        )
     }
 }

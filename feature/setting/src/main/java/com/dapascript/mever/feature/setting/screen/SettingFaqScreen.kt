@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -33,16 +35,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.dapascript.mever.core.common.R
 import com.dapascript.mever.core.common.base.BaseScreen
@@ -53,10 +57,13 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp20
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp24
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp3
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
 import com.dapascript.mever.core.common.ui.theme.TextDimens.Sp32
+import com.dapascript.mever.core.common.util.DeviceType.PHONE
+import com.dapascript.mever.core.common.util.LocalDeviceType
 import com.dapascript.mever.core.common.util.highlightText
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
 import com.dapascript.mever.core.navigation.helper.Navigator
@@ -66,8 +73,10 @@ import com.dapascript.mever.feature.setting.viewmodel.SettingFaqViewModel
 @Composable
 internal fun SettingFaqScreen(
     navigator: Navigator,
+    isEmbedded: Boolean = false,
     viewModel: SettingFaqViewModel = hiltViewModel()
 ) = with(viewModel) {
+    val deviceType = LocalDeviceType.current
     val listState = rememberLazyListState()
     var titleHeight by rememberSaveable { mutableIntStateOf(0) }
     val isExpanded by remember(titleHeight) {
@@ -78,19 +87,28 @@ internal fun SettingFaqScreen(
     }
     val faqList = faqList.collectAsStateValue()
 
-    BaseScreen(
-        topBarArgs = TopBarArgs(title = if (isExpanded.not()) stringResource(R.string.faq) else ""),
-        onBackHandler = { navigator.navigateBack() }
-    ) {
+    val screenContent: @Composable () -> Unit = {
         SettingFaqContent(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = Dp64),
+                .then(if (isEmbedded) Modifier else Modifier.padding(top = Dp64)),
             isExpanded = isExpanded,
+            isEmbedded = isEmbedded,
             listState = listState,
             faqList = faqList,
             onExpand = { onExpand(it) },
             onSetTitleHeight = { titleHeight = it }
+        )
+    }
+
+    if (isEmbedded) {
+        screenContent()
+    } else {
+        BaseScreen(
+            lockOrientation = deviceType == PHONE,
+            topBarArgs = TopBarArgs(title = if (isExpanded.not()) stringResource(R.string.faq) else ""),
+            onBackHandler = { navigator.navigateBack() },
+            content = screenContent
         )
     }
 }
@@ -98,17 +116,36 @@ internal fun SettingFaqScreen(
 @Composable
 private fun SettingFaqContent(
     isExpanded: Boolean,
+    isEmbedded: Boolean,
     listState: LazyListState,
     faqList: List<FaqUiModel>,
     onExpand: (Int) -> Unit,
     modifier: Modifier = Modifier,
     onSetTitleHeight: (Int) -> Unit
 ) {
+    val deviceType = LocalDeviceType.current
+    val horizontalPadding = if (deviceType == PHONE) Dp24 else Dp32
+    val listPadding = remember(horizontalPadding) {
+        PaddingValues(start = horizontalPadding, end = horizontalPadding, bottom = Dp150)
+    }
+
     CompositionLocalProvider(LocalOverscrollFactory provides null) {
-        Box(modifier = modifier) {
-            Column(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = modifier,
+            contentAlignment = TopCenter
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .then(
+                        if (deviceType == PHONE || isEmbedded) Modifier.fillMaxWidth()
+                        else Modifier
+                            .widthIn(max = 760.dp)
+                            .fillMaxWidth()
+                    )
+            ) {
                 AnimatedVisibility(
-                    visible = isExpanded,
+                    visible = isEmbedded || isExpanded,
                     enter = expandVertically() + fadeIn(),
                     exit = shrinkVertically() + fadeOut()
                 ) {
@@ -119,14 +156,14 @@ private fun SettingFaqContent(
                         modifier = Modifier
                             .padding(
                                 top = Dp16,
-                                start = Dp24,
-                                end = Dp24,
+                                start = horizontalPadding,
+                                end = horizontalPadding,
                                 bottom = Dp24
                             )
-                            .onGloballyPositioned { onSetTitleHeight(it.size.height) }
+                            .onSizeChanged { onSetTitleHeight(it.height) }
                     )
                 }
-                if (isExpanded.not()) {
+                if (isEmbedded.not() && isExpanded.not()) {
                     HorizontalDivider(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -138,13 +175,13 @@ private fun SettingFaqContent(
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     state = listState,
-                    contentPadding = PaddingValues(
-                        start = Dp24,
-                        end = Dp24,
-                        bottom = Dp150
-                    )
+                    contentPadding = listPadding
                 ) {
-                    items(faqList, key = { it.id }) { faq ->
+                    items(
+                        items = faqList,
+                        key = { it.id },
+                        contentType = { "faq_item" }
+                    ) { faq ->
                         SettingFaqItem(
                             title = stringResource(faq.question),
                             description = stringResource(faq.answer),

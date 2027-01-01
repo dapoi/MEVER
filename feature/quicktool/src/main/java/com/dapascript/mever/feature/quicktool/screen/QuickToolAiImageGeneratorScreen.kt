@@ -11,16 +11,19 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,11 +40,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment.Companion.CenterEnd
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale.Companion.Crop
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,6 +59,7 @@ import com.dapascript.mever.core.common.ui.component.MeverAutoSizableTextField
 import com.dapascript.mever.core.common.ui.component.MeverButton
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp0
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp150
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
@@ -64,6 +69,7 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp4
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp48
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp720
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp90
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
@@ -75,6 +81,7 @@ import com.dapascript.mever.core.common.util.DeviceType.PHONE
 import com.dapascript.mever.core.common.util.FadeSide.Bottom
 import com.dapascript.mever.core.common.util.LocalDeviceType
 import com.dapascript.mever.core.common.util.fadingEdge
+import com.dapascript.mever.core.common.util.isWideTablet
 import com.dapascript.mever.core.common.util.onCustomClick
 import com.dapascript.mever.core.navigation.helper.Navigator
 import com.dapascript.mever.core.navigation.route.QuickToolScreenRoute.QuickToolAiImageGeneratorResultRoute
@@ -109,138 +116,113 @@ internal fun QuickToolAiImageGeneratorScreen(
         )
     }
 
+    val chunkedArtStyles = remember(artStyles) { artStyles.chunked(2) }
+
     BaseScreen(
+        lockOrientation = deviceType == PHONE,
         topBarArgs = TopBarArgs(
             title = if (isExpanded.not()) stringResource(R.string.ai_image_generator) else ""
         ),
         onBackHandler = { navigator.navigateBack() }
     ) {
         CompositionLocalProvider(LocalOverscrollFactory provides null) {
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .padding(top = Dp64)
-                    .fadingEdge(
-                        side = Bottom,
-                        isVisible = showBottomFade
-                    )
             ) {
-                if (isExpanded.not() && titleHeight > 0) {
-                    HorizontalDivider(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .shadow(Dp3),
-                        thickness = Dp1,
-                        color = colors.blackWhite.copy(alpha = 0.12f)
-                    )
-                }
-                LazyColumn(
+                val isPhone = deviceType == PHONE
+                val isWideTablet = isWideTablet(deviceType)
+                val horizontalPadding = if (isPhone) Dp24 else Dp32
+                val contentMaxWidth = if (isWideTablet) Dp1160 else Dp720
+
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = Dp24, end = Dp24),
-                    contentPadding = PaddingValues(bottom = if (deviceType == PHONE) Dp64 else Dp90),
-                    state = listState
+                        .fadingEdge(
+                            side = Bottom,
+                            isVisible = showBottomFade
+                        )
                 ) {
-                    if (deviceType == PHONE) {
-                        item {
-                            HeaderSection(
-                                isExpanded = isExpanded,
-                                onSetTitleHeight = { titleHeight = it }
-                            )
-                        }
-                        item {
-                            MeverAutoSizableTextField(
-                                heightFreeTextContainer = Dp150,
-                                value = prompt,
-                                fontSize = Sp18,
-                                minFontSize = Sp14,
-                                maxLines = 4,
-                                onClickInspire = { prompt = getInspirePrompt().lowercase() },
-                                onValueChange = { prompt = it }
-                            )
-                        }
-                        item {
-                            ArtStyleHeader(
-                                modifier = Modifier.padding(vertical = Dp24),
-                                artStyleSelected = artStyleSelected,
-                                onClear = { artStyleSelected = null }
-                            )
-                        }
-                        item {
-                            Column(verticalArrangement = spacedBy(Dp16)) {
-                                artStyles.chunked(2).forEach { rowItems ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = spacedBy(Dp16)
-                                    ) {
-                                        rowItems.forEach { item ->
-                                            ArtStyleItem(
-                                                style = item,
-                                                isSelected = artStyleSelected == item,
-                                                onSelect = { style -> artStyleSelected = style },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        if (rowItems.size < 2) Spacer(modifier = Modifier.weight(1f))
-                                    }
+                    if (isExpanded.not() && titleHeight > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shadow(Dp3),
+                            thickness = Dp1,
+                            color = colors.blackWhite.copy(alpha = 0.12f)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = TopCenter
+                    ) {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .then(
+                                    if (isPhone) Modifier.fillMaxWidth()
+                                    else Modifier
+                                        .widthIn(max = contentMaxWidth)
+                                        .fillMaxWidth()
+                                )
+                                .padding(horizontal = horizontalPadding),
+                            contentPadding = PaddingValues(bottom = if (isPhone) Dp64 else Dp90),
+                            state = listState
+                        ) {
+                            if (isWideTablet.not()) {
+                                item(key = "header", contentType = "header") {
+                                    HeaderSection(
+                                        isExpanded = isExpanded,
+                                        onSetTitleHeight = { titleHeight = it }
+                                    )
                                 }
-                            }
-                        }
-                        item {
-                            Spacer(modifier = Modifier.size(Dp32))
-                            MeverButton(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(Dp48),
-                                title = stringResource(R.string.generate),
-                                buttonType = Filled(
-                                    backgroundColor = colors.alwaysPurple,
-                                    contentColor = colors.alwaysWhiteBlack
-                                ),
-                                isEnabled = prompt.isNotEmpty(),
-                                onClick = onGenerate
-                            )
-                        }
-                    } else {
-                        item {
-                            HeaderSection(
-                                isExpanded = isExpanded,
-                                onSetTitleHeight = { titleHeight = it }
-                            )
-                        }
-                        item {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = Dp16),
-                                horizontalArrangement = spacedBy(Dp32)
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .then(
-                                            if (rightColumnHeight > Dp0) Modifier.height(
-                                                rightColumnHeight
-                                            )
-                                            else Modifier
-                                        ),
-                                    verticalArrangement = spacedBy(Dp24)
-                                ) {
+                                item(key = "prompt_field", contentType = "prompt_field") {
                                     MeverAutoSizableTextField(
-                                        modifier = Modifier.weight(1f),
+                                        heightFreeTextContainer = Dp150,
                                         value = prompt,
                                         fontSize = Sp18,
                                         minFontSize = Sp14,
                                         maxLines = 4,
-                                        onClickInspire = {
-                                            prompt = getInspirePrompt().lowercase()
-                                        },
+                                        onClickInspire = { prompt = getInspirePrompt().lowercase() },
                                         onValueChange = { prompt = it }
                                     )
+                                }
+                                item(key = "style_header", contentType = "style_header") {
+                                    ArtStyleHeader(
+                                        modifier = Modifier.padding(vertical = Dp24),
+                                        artStyleSelected = artStyleSelected,
+                                        onClear = { artStyleSelected = null }
+                                    )
+                                }
+                                item(key = "style_grid", contentType = "style_grid") {
+                                    Column(verticalArrangement = spacedBy(Dp16)) {
+                                        chunkedArtStyles.forEach { rowItems ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = spacedBy(Dp16)
+                                            ) {
+                                                rowItems.forEach { item ->
+                                                    ArtStyleItem(
+                                                        style = item,
+                                                        isSelected = artStyleSelected == item,
+                                                        onSelect = { style -> artStyleSelected = style },
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                }
+                                                if (rowItems.size < 2) Spacer(modifier = Modifier.weight(1f))
+                                            }
+                                        }
+                                    }
+                                }
+                                item(key = "generate_button", contentType = "generate_button") {
+                                    Spacer(modifier = Modifier.size(Dp32))
                                     MeverButton(
                                         modifier = Modifier
-                                            .height(Dp64)
-                                            .fillMaxWidth(),
+                                            .fillMaxWidth()
+                                            .height(Dp48),
                                         title = stringResource(R.string.generate),
                                         buttonType = Filled(
                                             backgroundColor = colors.alwaysPurple,
@@ -250,40 +232,89 @@ internal fun QuickToolAiImageGeneratorScreen(
                                         onClick = onGenerate
                                     )
                                 }
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .onGloballyPositioned {
-                                            rightColumnHeight =
-                                                with(density) { it.size.height.toDp() }
-                                        }
-                                ) {
-                                    ArtStyleHeader(
-                                        modifier = Modifier.padding(bottom = Dp24),
-                                        artStyleSelected = artStyleSelected,
-                                        onClear = { artStyleSelected = null }
+                            } else {
+                                item(key = "header", contentType = "header") {
+                                    HeaderSection(
+                                        isExpanded = isExpanded,
+                                        onSetTitleHeight = { titleHeight = it }
                                     )
-                                    Column(verticalArrangement = spacedBy(Dp16)) {
-                                        artStyles.chunked(2).forEach { rowItems ->
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = spacedBy(Dp16)
-                                            ) {
-                                                rowItems.forEach { item ->
-                                                    ArtStyleItem(
-                                                        style = item,
-                                                        isSelected = artStyleSelected == item,
-                                                        onSelect = { style ->
-                                                            artStyleSelected = style
-                                                        },
-                                                        modifier = Modifier.weight(1f)
+                                }
+                                item(key = "tablet_split", contentType = "tablet_split") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = Dp16),
+                                        horizontalArrangement = spacedBy(Dp32)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .then(
+                                                    if (rightColumnHeight > Dp0) Modifier.height(
+                                                        rightColumnHeight
                                                     )
+                                                    else Modifier
+                                                ),
+                                            verticalArrangement = spacedBy(Dp24)
+                                        ) {
+                                            MeverAutoSizableTextField(
+                                                modifier = Modifier.weight(1f),
+                                                value = prompt,
+                                                fontSize = Sp18,
+                                                minFontSize = Sp14,
+                                                maxLines = 4,
+                                                onClickInspire = {
+                                                    prompt = getInspirePrompt().lowercase()
+                                                },
+                                                onValueChange = { prompt = it }
+                                            )
+                                            MeverButton(
+                                                modifier = Modifier
+                                                    .height(Dp64)
+                                                    .fillMaxWidth(),
+                                                title = stringResource(R.string.generate),
+                                                buttonType = Filled(
+                                                    backgroundColor = colors.alwaysPurple,
+                                                    contentColor = colors.alwaysWhiteBlack
+                                                ),
+                                                isEnabled = prompt.isNotEmpty(),
+                                                onClick = onGenerate
+                                            )
+                                        }
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .onSizeChanged {
+                                                    rightColumnHeight =
+                                                        with(density) { it.height.toDp() }
                                                 }
-                                                if (rowItems.size < 2) Spacer(
-                                                    modifier = Modifier.weight(
-                                                        1f
-                                                    )
-                                                )
+                                        ) {
+                                            ArtStyleHeader(
+                                                modifier = Modifier.padding(bottom = Dp24),
+                                                artStyleSelected = artStyleSelected,
+                                                onClear = { artStyleSelected = null }
+                                            )
+                                            Column(verticalArrangement = spacedBy(Dp16)) {
+                                                chunkedArtStyles.forEach { rowItems ->
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = spacedBy(Dp16)
+                                                    ) {
+                                                        rowItems.forEach { item ->
+                                                            ArtStyleItem(
+                                                                style = item,
+                                                                isSelected = artStyleSelected == item,
+                                                                onSelect = { style ->
+                                                                    artStyleSelected = style
+                                                                },
+                                                                modifier = Modifier.weight(1f)
+                                                            )
+                                                        }
+                                                        if (rowItems.size < 2) Spacer(
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -312,7 +343,7 @@ private fun HeaderSection(
             Text(
                 modifier = Modifier
                     .padding(top = Dp16, bottom = Dp8)
-                    .onGloballyPositioned { onSetTitleHeight(it.size.height) },
+                    .onSizeChanged { onSetTitleHeight(it.height) },
                 text = stringResource(R.string.ai_image_generator),
                 style = typography.h2.copy(fontSize = Sp32),
                 color = colors.blackWhite

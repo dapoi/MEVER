@@ -9,16 +9,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -42,13 +44,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment.Companion.BottomCenter
 import androidx.compose.ui.Alignment.Companion.CenterVertically
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -70,7 +74,7 @@ import com.dapascript.mever.core.common.ui.component.MeverPopupDropDownMenu
 import com.dapascript.mever.core.common.ui.component.MeverSnackbar
 import com.dapascript.mever.core.common.ui.component.meverShimmer
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
-import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp24
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp3
@@ -78,6 +82,7 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp48
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp5
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp720
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp80
 import com.dapascript.mever.core.common.ui.theme.MeverRed
@@ -87,6 +92,7 @@ import com.dapascript.mever.core.common.ui.theme.TextDimens.Sp32
 import com.dapascript.mever.core.common.util.DeviceType.PHONE
 import com.dapascript.mever.core.common.util.FadeSide.Bottom
 import com.dapascript.mever.core.common.util.LocalDeviceType
+import com.dapascript.mever.core.common.util.isWideTablet
 import com.dapascript.mever.core.common.util.PlatformType
 import com.dapascript.mever.core.common.util.PlatformType.ALL
 import com.dapascript.mever.core.common.util.PlatformType.ART
@@ -123,6 +129,10 @@ import com.ketch.Status.SUCCESS
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import com.dapascript.mever.feature.collection.screen.attr.CollectionLandingScreenAttr.FilterChipShape
+import com.dapascript.mever.feature.collection.screen.attr.CollectionLandingScreenAttr.ListBottomContentPadding
+import com.dapascript.mever.feature.collection.screen.attr.CollectionLandingScreenAttr.PhoneShimmerPadding
+import com.dapascript.mever.feature.collection.screen.attr.CollectionLandingScreenAttr.TabletCardVerticalPadding
 import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
@@ -134,6 +144,7 @@ internal fun CollectionLandingScreen(
 ) = with(viewModel) {
     val context = LocalContext.current
     val resources = LocalResources.current
+    val deviceType = LocalDeviceType.current
     val selectedFilter = selectedFilter.collectAsStateValue()
     val filteredDownloads = filteredDownloads.collectAsStateValue()
     val paginatedDownloads = paginatedDownloads.collectAsStateValue()
@@ -167,18 +178,23 @@ internal fun CollectionLandingScreen(
                     showSelector.not()
         }
     }
+    val showActionMenu = isInitialLoading.not() && filteredDownloads.orEmpty().size > 1
+    val actionMenus = remember(showActionMenu, context) {
+        if (showActionMenu) {
+            listOf(
+                ActionMenu(
+                    icon = R.drawable.ic_more,
+                    nameIcon = MORE.getText(context),
+                    onClickActionMenu = { showDropDownMenu = showDropDownMenu.not() }
+                )
+            )
+        } else emptyList()
+    }
 
     BaseScreen(
+        lockOrientation = deviceType == PHONE,
         topBarArgs = TopBarArgs(
-            actionMenus = if (isInitialLoading.not() && filteredDownloads.orEmpty().size > 1) {
-                listOf(
-                    ActionMenu(
-                        icon = R.drawable.ic_more,
-                        nameIcon = MORE.getText(context),
-                        onClickActionMenu = { showDropDownMenu = showDropDownMenu.not() }
-                    )
-                )
-            } else emptyList(),
+            actionMenus = actionMenus,
             title = when {
                 showSelector -> stringResource(R.string.total_item_selected, selectedItems.size)
                 isExpanded.value.not() && filteredDownloads.isNullOrEmpty().not() -> stringResource(
@@ -247,9 +263,18 @@ internal fun CollectionLandingScreen(
             clearSelection()
         }
 
-        MeverPopupDropDownMenu(
-            modifier = Modifier.padding(top = Dp64, end = Dp24),
-            listDropDown = CollectionActionMenu.entries.filter { menu ->
+        val dropDownItems = remember(
+            showDropDownMenu,
+            showSelector,
+            selectedItems,
+            filteredDownloads,
+            allDownloads,
+            isAnyDownloadActive,
+            showFilter,
+            platformTypes
+        ) {
+            if (showDropDownMenu.not()) emptyList()
+            else CollectionActionMenu.entries.filter { menu ->
                 when (menu) {
                     SELECT_ALL -> showSelector && selectedItems.size != filteredDownloads?.size
                     SELECT_FILES -> allDownloads.isNullOrEmpty()
@@ -270,7 +295,12 @@ internal fun CollectionLandingScreen(
                     SHOW_FILTER -> showFilter.not() && showSelector.not()
                     else -> false
                 }
-            },
+            }
+        }
+
+        MeverPopupDropDownMenu(
+            modifier = Modifier.padding(top = Dp64, end = if (deviceType == PHONE) Dp24 else Dp32),
+            listDropDown = dropDownItems,
             label = { it.getText(context) },
             showDropDownMenu = showDropDownMenu,
             backgroundColor = colors.whiteDarkGray,
@@ -314,6 +344,49 @@ internal fun CollectionLandingScreen(
             }
         )
 
+        val onClickCardAction: (DownloadModel) -> Unit = remember(filteredDownloads, context, navigator) {
+            { model ->
+                with(model) {
+                    when (status) {
+                        SUCCESS -> {
+                            if (isMusic(model.fileName).not()) {
+                                val mediaItems = filteredDownloads
+                                    ?.filterNot { isMusic(it.fileName) || it.status != SUCCESS }
+                                    .orEmpty()
+                                navigator.navigate(
+                                    CollectionContentDetailRoute(
+                                        contents = mediaItems.map {
+                                            Content(
+                                                id = it.id,
+                                                isVideo = isVideo(it.path),
+                                                media = it.path,
+                                                fileName = it.fileName
+                                            )
+                                        },
+                                        initialIndex = mediaItems.indexOfFirst { it.id == id }.coerceAtLeast(0)
+                                    )
+                                )
+                            } else {
+                                navigateToMusic(
+                                    context = context,
+                                    file = File(path)
+                                )
+                            }
+                        }
+
+                        FAILED -> showFailedDialog = id
+                        PAUSED -> resumeDownload(id)
+                        else -> {
+                            if (total <= 0L) {
+                                snackbarMessage = resources.getString(R.string.cannot_pause_large_file)
+                                contentId = id
+                            } else pauseDownload(id)
+                        }
+                    }
+                }
+            }
+        }
+
         AnimatedVisibility(
             visible = isInitialLoading.not() && filteredDownloads != null,
             enter = fadeIn(),
@@ -344,45 +417,7 @@ internal fun CollectionLandingScreen(
                         if (listState.firstVisibleItemIndex == 0) updateFilter(it)
                     }
                 },
-                onClickCard = { model ->
-                    with(model) {
-                        when (status) {
-                            SUCCESS -> {
-                                if (isMusic(model.fileName).not()) navigator.navigate(
-                                    CollectionContentDetailRoute(
-                                        contents = filteredDownloads
-                                            ?.filterNot { isMusic(it.fileName) || it.status != SUCCESS }
-                                            ?.map {
-                                                Content(
-                                                    id = it.id,
-                                                    isVideo = isVideo(it.path),
-                                                    media = it.path,
-                                                    fileName = it.fileName
-                                                )
-                                            } ?: emptyList(),
-                                        initialIndex = filteredDownloads
-                                            ?.filterNot { isMusic(it.fileName) || it.status != SUCCESS }
-                                            ?.indexOfFirst { it.id == id } ?: 0
-                                    )
-                                ) else {
-                                    navigateToMusic(
-                                        context = context,
-                                        file = File(path)
-                                    )
-                                }
-                            }
-
-                            FAILED -> showFailedDialog = id
-                            PAUSED -> resumeDownload(id)
-                            else -> {
-                                if (total <= 0L) {
-                                    snackbarMessage = resources.getString(R.string.cannot_pause_large_file)
-                                    contentId = id
-                                } else pauseDownload(id)
-                            }
-                        }
-                    }
-                },
+                onClickCard = onClickCardAction,
                 onClickDelete = { showDeleteDialog = listOf(it.id) },
                 onClickLong = {
                     when {
@@ -511,12 +546,9 @@ private fun CollectionContentSection(
     onSetTitleHeight: (Int) -> Unit
 ) {
     val deviceType = LocalDeviceType.current
-    val chunkedDownloads = remember(filteredDownloads) {
-        filteredDownloads?.chunked(2)
-    }
     val shouldLoadMore = remember(listState, canLoadMore, isLoadingMore, isFilterLoading) {
         derivedStateOf {
-            if (!canLoadMore || isLoadingMore || isFilterLoading) return@derivedStateOf false
+            if (canLoadMore.not() || isLoadingMore || isFilterLoading) return@derivedStateOf false
             val totalItems = listState.layoutInfo.totalItemsCount
             val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             val threshold = (totalItems - 5).coerceAtLeast(0)
@@ -548,21 +580,21 @@ private fun CollectionContentSection(
                     LazyColumn(
                         modifier = modifier,
                         state = listState,
-                        contentPadding = PaddingValues(bottom = Dp80)
+                        contentPadding = ListBottomContentPadding
                     ) {
                         if (showSelector.not()) {
-                            item {
+                            item(key = "collection_title", contentType = "title") {
                                 Text(
                                     text = stringResource(R.string.collection),
                                     style = typography.h2.copy(fontSize = Sp32),
                                     color = colors.blackWhite,
                                     modifier = Modifier
                                         .padding(top = Dp16, start = Dp24, end = Dp24)
-                                        .onGloballyPositioned { onSetTitleHeight(it.size.height) }
+                                        .onSizeChanged { onSetTitleHeight(it.height) }
                                 )
                             }
                         }
-                        stickyHeader {
+                        stickyHeader(key = "collection_filters", contentType = "filters") {
                             if (platformTypes.size > 1 && showSelector.not()) {
                                 FilterContent(
                                     modifier = Modifier
@@ -592,11 +624,12 @@ private fun CollectionContentSection(
                         if (isFilterLoading) {
                             items(
                                 count = filterShimmerCount,
-                                key = { "filter_loading_indicator_$it" }
+                                key = { "filter_loading_indicator_$it" },
+                                contentType = { "shimmer" }
                             ) {
                                 MeverCardShimmer(
                                     modifier = Modifier.fillMaxWidth(),
-                                    paddingValues = PaddingValues(horizontal = Dp24, vertical = Dp16)
+                                    paddingValues = PhoneShimmerPadding
                                 )
                             }
                         } else {
@@ -635,165 +668,166 @@ private fun CollectionContentSection(
                         if (canLoadMore || isLoadingMore) {
                             items(
                                 count = 5,
-                                key = { "load_more_indicator_$it" }
+                                key = { "load_more_indicator_$it" },
+                                contentType = { "shimmer" }
                             ) {
                                 MeverCardShimmer(
                                     modifier = Modifier.fillMaxWidth(),
-                                    paddingValues = PaddingValues(horizontal = Dp24, vertical = Dp16)
+                                    paddingValues = PhoneShimmerPadding
                                 )
                             }
                         }
                     }
                 } else {
-                    LazyColumn(
+                    BoxWithConstraints(
                         modifier = modifier,
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = Dp80)
+                        contentAlignment = TopCenter
                     ) {
-                        if (showSelector.not()) {
-                            item {
-                                Text(
-                                    text = stringResource(R.string.collection),
-                                    style = typography.h2.copy(fontSize = Sp32),
-                                    color = colors.blackWhite,
-                                    modifier = Modifier
-                                        .padding(top = Dp16, start = Dp24, end = Dp24)
-                                        .onGloballyPositioned { onSetTitleHeight(it.size.height) }
-                                )
-                            }
+                        val isWideTablet = isWideTablet(deviceType)
+                        val contentMaxWidth = if (isWideTablet) Dp1160 else Dp720
+                        val effectiveColumns = if (isWideTablet && filteredDownloads.size > 1) 2 else 1
+                        val chunkedDownloads = remember(filteredDownloads, effectiveColumns) {
+                            if (effectiveColumns > 1) filteredDownloads.chunked(effectiveColumns)
+                            else emptyList()
                         }
-                        stickyHeader {
-                            if (platformTypes.size > 1 && showSelector.not()) {
-                                FilterContent(
-                                    modifier = Modifier
-                                        .background(colors.whiteDark)
-                                        .fillMaxWidth()
-                                        .horizontalScroll(headerScroll)
-                                        .padding(
-                                            start = Dp24,
-                                            end = Dp24,
-                                            top = Dp16,
-                                            bottom = Dp24
-                                        ),
-                                    platformTypes = platformTypes,
-                                    selectedFilter = selectedFilter
-                                ) { filter -> onClickFilter(filter) }
-                            }
-                            if (isExpanded().not()) {
-                                HorizontalDivider(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .shadow(Dp3),
-                                    thickness = Dp1,
-                                    color = colors.blackWhite.copy(alpha = 0.12f)
-                                )
-                            }
-                        }
-                        if (isFilterLoading) {
-                            items(
-                                count = filterShimmerCount,
-                                key = { "filter_loading_indicator_$it" }
-                            ) {
-                                MeverCardShimmer(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    paddingValues = PaddingValues(horizontal = Dp24, vertical = Dp16)
-                                )
-                            }
-                        } else if (filteredDownloads.size > 1) {
-                            items(
-                                items = chunkedDownloads.orEmpty(),
-                                key = { it.first().id }
-                            ) { rowItems ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = Dp24)
-                                        .animateItem(),
-                                    horizontalArrangement = spacedBy(Dp16)
-                                ) {
-                                    rowItems.forEach { model ->
-                                        MeverCard(
-                                            modifier = Modifier.weight(1f),
-                                            showSelector = showSelector,
-                                            isSelected = model in selectedItems,
-                                            paddingValues = PaddingValues(vertical = Dp12),
-                                            cardArgs = MeverCardArgs(
-                                                source = model.url,
-                                                tag = model.tag,
-                                                fileName = model.fileName,
-                                                status = model.status,
-                                                progress = model.progress,
-                                                total = model.total,
-                                                path = model.path,
-                                                urlThumbnail = model.metaData,
-                                                icon = getPlatformIcon(model.tag),
-                                                iconShadowColor = colors.purpleTransparent,
-                                                iconBackgroundColor = colors.whiteDark,
-                                                iconSize = Dp24,
-                                                iconPadding = Dp5
-                                            ),
-                                            onClickCard = { onClickCard(model) },
-                                            onClickDelete = { onClickDelete(model) },
-                                            onClickLong = { onClickLong(model) },
-                                            onClickShare = { onClickShare(model) },
-                                            onClickSelectedItem = { onClickSelectedItem(model) }
-                                        )
-                                    }
-                                    if (rowItems.size < 2) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
+
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .widthIn(max = contentMaxWidth)
+                                .fillMaxWidth(),
+                            state = listState,
+                            contentPadding = ListBottomContentPadding
+                        ) {
+                            if (showSelector.not()) {
+                                item(key = "collection_title", contentType = "title") {
+                                    Text(
+                                        text = stringResource(R.string.collection),
+                                        style = typography.h2.copy(fontSize = Sp32),
+                                        color = colors.blackWhite,
+                                        modifier = Modifier
+                                            .padding(top = Dp16, start = Dp32, end = Dp32)
+                                            .onSizeChanged { onSetTitleHeight(it.height) }
+                                    )
                                 }
                             }
-                        } else {
-                            items(
-                                items = filteredDownloads,
-                                key = { it.id },
-                                contentType = { it.status.name }
-                            ) {
-                                MeverCard(
-                                    modifier = Modifier.animateItem(),
-                                    showSelector = showSelector,
-                                    isSelected = it in selectedItems,
-                                    cardArgs = MeverCardArgs(
-                                        source = it.url,
-                                        tag = it.tag,
-                                        fileName = it.fileName,
-                                        status = it.status,
-                                        progress = it.progress,
-                                        total = it.total,
-                                        path = it.path,
-                                        urlThumbnail = it.metaData,
-                                        icon = getPlatformIcon(it.tag),
-                                        iconShadowColor = colors.purpleTransparent,
-                                        iconBackgroundColor = colors.whiteDark,
-                                        iconSize = Dp24,
-                                        iconPadding = Dp5
-                                    ),
-                                    onClickCard = { onClickCard(it) },
-                                    onClickDelete = { onClickDelete(it) },
-                                    onClickLong = { onClickLong(it) },
-                                    onClickShare = { onClickShare(it) },
-                                    onClickSelectedItem = { onClickSelectedItem(it) }
-                                )
+                            stickyHeader(key = "collection_filters", contentType = "filters") {
+                                if (platformTypes.size > 1 && showSelector.not()) {
+                                    FilterContent(
+                                        modifier = Modifier
+                                            .background(colors.whiteDark)
+                                            .fillMaxWidth()
+                                            .horizontalScroll(headerScroll)
+                                            .padding(
+                                                start = Dp32,
+                                                end = Dp32,
+                                                top = Dp16,
+                                                bottom = Dp24
+                                            ),
+                                        platformTypes = platformTypes,
+                                        selectedFilter = selectedFilter
+                                    ) { filter -> onClickFilter(filter) }
+                                }
+                                if (isExpanded().not()) {
+                                    HorizontalDivider(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .shadow(Dp3),
+                                        thickness = Dp1,
+                                        color = colors.blackWhite.copy(alpha = 0.12f)
+                                    )
+                                }
                             }
-                        }
-                        if (canLoadMore || isLoadingMore) {
-                            items(
-                                count = 5,
-                                key = { "load_more_indicator_$it" }
-                            ) {
-                                MeverCardShimmer(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    paddingValues = PaddingValues(horizontal = Dp24, vertical = Dp16)
-                                )
+                            if (isFilterLoading) {
+                                val useTwoColumns = isWideTablet && filterShimmerCount > 1
+                                val shimmerRows = if (useTwoColumns) (filterShimmerCount + 1) / 2 else filterShimmerCount
+                                items(
+                                    count = shimmerRows,
+                                    key = { "filter_loading_indicator_$it" },
+                                    contentType = { "tablet_shimmer" }
+                                ) { rowIndex ->
+                                    val itemsInRow = if (useTwoColumns) {
+                                        (filterShimmerCount - rowIndex * 2).coerceIn(1, 2)
+                                    } else 1
+                                    TabletShimmerRow(
+                                        isTwoColumn = useTwoColumns,
+                                        itemsInRow = itemsInRow
+                                    )
+                                }
+                            } else if (effectiveColumns > 1) {
+                                items(
+                                    items = chunkedDownloads,
+                                    key = { it.first().id },
+                                    contentType = { "download_grid_row" }
+                                ) { rowItems ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = Dp32)
+                                            .animateItem(),
+                                        horizontalArrangement = spacedBy(Dp24)
+                                    ) {
+                                        rowItems.forEach { model ->
+                                            TabletCollectionCard(
+                                                modifier = Modifier.weight(1f),
+                                                model = model,
+                                                showSelector = showSelector,
+                                                isSelected = model in selectedItems,
+                                                onClickCard = onClickCard,
+                                                onClickDelete = onClickDelete,
+                                                onClickLong = onClickLong,
+                                                onClickShare = onClickShare,
+                                                onClickSelectedItem = onClickSelectedItem
+                                            )
+                                        }
+                                        if (rowItems.size < 2) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            } else {
+                                items(
+                                    items = filteredDownloads,
+                                    key = { it.id },
+                                    contentType = { it.status.name }
+                                ) { model ->
+                                    TabletCollectionCard(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = Dp32)
+                                            .animateItem(),
+                                        model = model,
+                                        showSelector = showSelector,
+                                        isSelected = model in selectedItems,
+                                        onClickCard = onClickCard,
+                                        onClickDelete = onClickDelete,
+                                        onClickLong = onClickLong,
+                                        onClickShare = onClickShare,
+                                        onClickSelectedItem = onClickSelectedItem
+                                    )
+                                }
+                            }
+                            if (canLoadMore || isLoadingMore) {
+                                val loadMoreRows = if (isWideTablet) 2 else 4
+                                items(
+                                    count = loadMoreRows,
+                                    key = { "load_more_indicator_$it" },
+                                    contentType = { "tablet_shimmer" }
+                                ) {
+                                    TabletShimmerRow(
+                                        isTwoColumn = isWideTablet,
+                                        itemsInRow = if (isWideTablet) 2 else 1
+                                    )
+                                }
                             }
                         }
                     }
                 }
             } else {
+                val horizontalPadding = if (deviceType == PHONE) Dp24 else Dp32
                 Column(modifier = Modifier.fillMaxSize()) {
                     Text(
-                        modifier = Modifier.padding(top = Dp80, start = Dp24, end = Dp24),
+                        modifier = Modifier.padding(top = Dp80, start = horizontalPadding, end = horizontalPadding),
                         text = stringResource(R.string.collection),
                         style = typography.h2.copy(fontSize = Sp32),
                         color = colors.blackWhite
@@ -801,7 +835,7 @@ private fun CollectionContentSection(
                     MeverEmptyItem(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = Dp24),
+                            .padding(horizontal = horizontalPadding),
                         title = stringResource(R.string.no_downloads),
                         description = stringResource(R.string.empty_list_desc)
                     )
@@ -812,54 +846,161 @@ private fun CollectionContentSection(
 }
 
 @Composable
+private fun TabletCollectionCard(
+    model: DownloadModel,
+    showSelector: Boolean,
+    isSelected: Boolean,
+    onClickCard: (DownloadModel) -> Unit,
+    onClickDelete: (DownloadModel) -> Unit,
+    onClickLong: (DownloadModel) -> Unit,
+    onClickShare: (DownloadModel) -> Unit,
+    onClickSelectedItem: (DownloadModel) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    MeverCard(
+        modifier = modifier,
+        showSelector = showSelector,
+        isSelected = isSelected,
+        paddingValues = TabletCardVerticalPadding,
+        cardArgs = MeverCardArgs(
+            source = model.url,
+            tag = model.tag,
+            fileName = model.fileName,
+            status = model.status,
+            progress = model.progress,
+            total = model.total,
+            path = model.path,
+            urlThumbnail = model.metaData,
+            icon = getPlatformIcon(model.tag),
+            iconShadowColor = colors.purpleTransparent,
+            iconBackgroundColor = colors.whiteDark,
+            iconSize = Dp24,
+            iconPadding = Dp5
+        ),
+        onClickCard = { onClickCard(model) },
+        onClickDelete = { onClickDelete(model) },
+        onClickLong = { onClickLong(model) },
+        onClickShare = { onClickShare(model) },
+        onClickSelectedItem = { onClickSelectedItem(model) }
+    )
+}
+
+@Composable
+private fun TabletShimmerRow(
+    isTwoColumn: Boolean,
+    modifier: Modifier = Modifier,
+    itemsInRow: Int = if (isTwoColumn) 2 else 1
+) {
+    if (isTwoColumn) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dp32),
+            horizontalArrangement = spacedBy(Dp24)
+        ) {
+            repeat(itemsInRow.coerceIn(1, 2)) {
+                MeverCardShimmer(
+                    modifier = Modifier.weight(1f),
+                    paddingValues = TabletCardVerticalPadding
+                )
+            }
+            if (itemsInRow < 2) {
+                Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    } else {
+        MeverCardShimmer(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dp32),
+            paddingValues = TabletCardVerticalPadding
+        )
+    }
+}
+
+@Composable
 private fun CollectionShimmer(
     filterCount: Int,
     itemCount: Int = 5
 ) {
-    Column(
+    val deviceType = LocalDeviceType.current
+    val horizontalPadding = if (deviceType == PHONE) Dp24 else Dp32
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .padding(top = Dp64)
             .fadingEdge(
                 side = Bottom,
                 isVisible = true
-            )
+            ),
+        contentAlignment = TopCenter
     ) {
-        Box(
-            modifier = Modifier
-                .padding(top = Dp16, start = Dp24, end = Dp24)
-                .clip(RoundedCornerShape(Dp8))
-                .meverShimmer(true)
-        ) {
-            Text(
-                text = stringResource(R.string.collection),
-                style = typography.h2.copy(fontSize = Sp32),
-                color = colors.blackWhite.copy(alpha = 0f)
-            )
+        val isWideTablet = isWideTablet(deviceType)
+        val contentMaxWidth = when {
+            deviceType == PHONE -> maxWidth
+            isWideTablet -> Dp1160
+            else -> Dp720
         }
-        if (filterCount > 1) {
-            Row(
+
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .widthIn(max = contentMaxWidth)
+                .fillMaxWidth()
+        ) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = Dp24, end = Dp24, top = Dp16, bottom = Dp24),
-                horizontalArrangement = spacedBy(Dp8)
+                    .padding(top = Dp16, start = horizontalPadding, end = horizontalPadding)
+                    .clip(RoundedCornerShape(Dp8))
+                    .meverShimmer(true)
             ) {
-                repeat(filterCount + 1) {
-                    Box(
-                        modifier = Modifier
-                            .width(Dp80)
-                            .height(Dp32)
-                            .clip(RoundedCornerShape(Dp64))
-                            .meverShimmer(true)
+                Text(
+                    text = stringResource(R.string.collection),
+                    style = typography.h2.copy(fontSize = Sp32),
+                    color = colors.blackWhite.copy(alpha = 0f)
+                )
+            }
+            if (filterCount > 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = horizontalPadding, end = horizontalPadding, top = Dp16, bottom = Dp24),
+                    horizontalArrangement = spacedBy(Dp8)
+                ) {
+                    repeat(filterCount + 1) {
+                        Box(
+                            modifier = Modifier
+                                .width(Dp80)
+                                .height(Dp32)
+                                .clip(FilterChipShape)
+                                .meverShimmer(true)
+                        )
+                    }
+                }
+            } else {
+                Spacer(modifier = Modifier.height(Dp16))
+            }
+            if (deviceType == PHONE) {
+                repeat(itemCount) {
+                    MeverCardShimmer(
+                        modifier = Modifier.fillMaxWidth(),
+                        paddingValues = PhoneShimmerPadding
+                    )
+                }
+            } else {
+                val useTwoColumns = isWideTablet && itemCount > 1
+                val rowCount = if (useTwoColumns) (itemCount + 1) / 2 else itemCount
+                repeat(rowCount) { rowIndex ->
+                    val itemsInRow = if (useTwoColumns) {
+                        (itemCount - rowIndex * 2).coerceIn(1, 2)
+                    } else 1
+                    TabletShimmerRow(
+                        isTwoColumn = useTwoColumns,
+                        itemsInRow = itemsInRow
                     )
                 }
             }
-        }
-        repeat(itemCount) {
-            MeverCardShimmer(
-                modifier = Modifier.fillMaxWidth(),
-                paddingValues = PaddingValues(horizontal = Dp24, vertical = Dp16)
-            )
         }
     }
 }
@@ -873,25 +1014,26 @@ private fun FilterContent(
     onClickFilter: (PlatformType) -> Unit
 ) {
     if (platformTypes.size > 1) {
+        val nonAllPlatforms = remember(platformTypes) {
+            platformTypes.filterNot { it == ALL }
+        }
         val content = @Composable {
             MeverButton(
                 title = stringResource(R.string.all),
-                shape = RoundedCornerShape(Dp64),
+                shape = FilterChipShape,
                 buttonType = getButtonType(selectedFilter == ALL)
             ) { onClickFilter(ALL) }
-            platformTypes
-                .filterNot { it == ALL }
-                .forEach { type ->
-                    MeverButton(
-                        title = when (type) {
-                            EXPLORE -> stringResource(R.string.images_finder)
-                            ART -> stringResource(R.string.art_image)
-                            else -> type.platformName
-                        },
-                        shape = RoundedCornerShape(Dp64),
-                        buttonType = getButtonType(selectedFilter == type)
-                    ) { onClickFilter(type) }
-                }
+            nonAllPlatforms.forEach { type ->
+                MeverButton(
+                    title = when (type) {
+                        EXPLORE -> stringResource(R.string.images_finder)
+                        ART -> stringResource(R.string.art_image)
+                        else -> type.platformName
+                    },
+                    shape = FilterChipShape,
+                    buttonType = getButtonType(selectedFilter == type)
+                ) { onClickFilter(type) }
+            }
         }
 
         if (isVertical) {

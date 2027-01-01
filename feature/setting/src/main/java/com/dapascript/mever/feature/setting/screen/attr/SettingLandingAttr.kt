@@ -1,8 +1,12 @@
 package com.dapascript.mever.feature.setting.screen.attr
 
 import android.content.Context
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import com.dapascript.mever.core.common.R
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.MeverCreamPink
 import com.dapascript.mever.core.common.ui.theme.MeverLightBlue
 import com.dapascript.mever.core.common.ui.theme.MeverLightPurple
@@ -11,6 +15,18 @@ import com.dapascript.mever.core.common.ui.theme.MeverViolet
 import com.dapascript.mever.feature.setting.screen.attr.SettingLandingAttr.SettingMenus.SubMenu
 
 internal object SettingLandingAttr {
+    val IndonesianCodes = setOf("id", "in")
+    val SettingListContentPadding = PaddingValues(bottom = Dp32)
+    val SelectedSettingRowShape = RoundedCornerShape(Dp16)
+
+    internal enum class SettingDetailTab {
+        LANGUAGE,
+        THEME,
+        QUICK_DOWNLOAD,
+        FAQ,
+        SUBSCRIPTION
+    }
+
     internal data class SettingMenus(
         val header: Int,
         val menus: List<SubMenu>

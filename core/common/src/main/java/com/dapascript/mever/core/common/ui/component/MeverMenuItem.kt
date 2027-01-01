@@ -84,8 +84,11 @@ fun MeverMenuItem(
                     horizontalArrangement = spacedBy(Dp12)
                 ) {
                     Text(
+                        modifier = Modifier.weight(1f, fill = false),
                         text = leadingTitle,
                         style = themeTypography.bodyBold1,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         color = themeColors.blackWhite
                     )
                     if (isProOnly) {

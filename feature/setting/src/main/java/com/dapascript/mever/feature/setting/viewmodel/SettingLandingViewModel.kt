@@ -117,7 +117,7 @@ internal class SettingLandingViewModel @Inject constructor(
             withContext(IO) {
                 val folder = getDownloadFolder(location)
                 val noMediaFile = File(folder, ".nomedia")
-                if (!noMediaFile.exists()) {
+                if (noMediaFile.exists().not()) {
                     runCatching { noMediaFile.createNewFile() }
                 }
             }
@@ -138,7 +138,7 @@ internal class SettingLandingViewModel @Inject constructor(
                     }
                 }
             } else {
-                if (!noMediaFile.exists()) {
+                if (noMediaFile.exists().not()) {
                     try {
                         noMediaFile.createNewFile()
                     } catch (e: Exception) {
@@ -147,7 +147,7 @@ internal class SettingLandingViewModel @Inject constructor(
                 }
             }
             val files = meverFolder.listFiles()?.map { it.absolutePath }?.toTypedArray()
-            if (!files.isNullOrEmpty()) {
+            if (files.isNullOrEmpty().not()) {
                 MediaScannerConnection.scanFile(context, files, null, null)
             }
         }

@@ -18,10 +18,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment.Companion.BottomCenter
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Modifier
@@ -52,7 +55,9 @@ import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.isDoodle
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
 import com.dapascript.mever.core.common.ui.theme.MeverTransparent
 import com.dapascript.mever.core.common.ui.theme.MeverWhite
+import com.dapascript.mever.core.common.util.DeviceType.PHONE
 import com.dapascript.mever.core.common.util.LocalActivity
+import com.dapascript.mever.core.common.util.LocalDeviceType
 import com.dapascript.mever.core.common.util.copyToClipboard
 import com.dapascript.mever.core.common.util.getAppVersion
 import com.dapascript.mever.core.common.util.navigateToBrowser
@@ -68,6 +73,7 @@ internal fun SettingAboutAppScreen(
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
+    val deviceType = LocalDeviceType.current
     val isDarkMode = isDarkMode
     val isDoodle = isDoodle
     val contentColor = if (isDoodle) colors.blackWhite else MeverWhite
@@ -78,6 +84,7 @@ internal fun SettingAboutAppScreen(
             iconBackColor = contentColor
         ),
         useStatusBarsPadding = false,
+        lockOrientation = deviceType == PHONE,
         onBackHandler = { navigator.navigateBack() }
     ) {
         DisposableEffect(isDarkMode, isDoodle) {
@@ -144,10 +151,14 @@ private fun SettingAboutAppContent(
     modifier: Modifier = Modifier
 ) {
     val userIdCopiedMsg = stringResource(R.string.user_id_copied)
+    val currentYear = remember { LocalDate.now().year }
 
     Box(modifier = modifier) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = Dp52),
             horizontalAlignment = CenterHorizontally,
             verticalArrangement = Center
         ) {
@@ -176,7 +187,7 @@ private fun SettingAboutAppContent(
             Text(
                 text = stringResource(
                     R.string.copyright,
-                    LocalDate.now().year
+                    currentYear
                 ),
                 style = typography.body2,
                 color = contentColor

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -42,15 +43,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment.Companion.BottomCenter
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ColorFilter.Companion.tint
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.dapascript.mever.core.common.R
 import com.dapascript.mever.core.common.base.BaseScreen
@@ -61,12 +64,13 @@ import com.dapascript.mever.core.common.ui.component.MeverImage
 import com.dapascript.mever.core.common.ui.component.MeverTextField
 import com.dapascript.mever.core.common.ui.component.meverShimmer
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
-import com.dapascript.mever.core.common.ui.theme.Dimens.Dp150
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp24
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp3
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
@@ -126,6 +130,7 @@ internal fun QuickToolImageFinderScreen(
     val expanded by isExpanded
 
     BaseScreen(
+        lockOrientation = deviceType == PHONE,
         topBarArgs = TopBarArgs(
             title = if (isExpanded.value.not()) stringResource(R.string.images_finder) else ""
         ),
@@ -203,20 +208,29 @@ internal fun QuickToolImageFinderScreen(
             onClickSecondaryAction = { navigator.navigateBack() }
         )
 
-        Box {
+        val isPhone = deviceType == PHONE
+        val horizontalPadding = if (isPhone) Dp24 else Dp32
+
+        Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .padding(top = Dp64)
                     .fadingEdge(
                         side = Bottom,
                         isVisible = showBottomFade
-                    )
+                    ),
+                horizontalAlignment = CenterHorizontally
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .onGloballyPositioned { titleHeight = it.size.height }
+                        .then(
+                            if (isPhone) Modifier.fillMaxWidth()
+                            else Modifier
+                                .widthIn(max = Dp1160)
+                                .fillMaxWidth()
+                        )
+                        .onSizeChanged { titleHeight = it.height }
                 ) {
                     Spacer(modifier = Modifier.height(Dp16))
                     AnimatedVisibility(
@@ -225,7 +239,7 @@ internal fun QuickToolImageFinderScreen(
                         exit = shrinkVertically() + fadeOut()
                     ) {
                         Column(
-                            modifier = Modifier.padding(horizontal = Dp24),
+                            modifier = Modifier.padding(horizontal = horizontalPadding),
                             verticalArrangement = spacedBy(Dp8)
                         ) {
                             Text(
@@ -244,7 +258,7 @@ internal fun QuickToolImageFinderScreen(
                     MeverTextField(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = Dp24)
+                            .padding(horizontal = horizontalPadding)
                             .background(colors.whiteDark),
                         context = context,
                         value = query,
@@ -271,69 +285,80 @@ internal fun QuickToolImageFinderScreen(
                     color = colors.blackWhite.copy(alpha = 0.12f)
                 )
                 Spacer(modifier = Modifier.height(Dp1))
-                contents?.let { result ->
-                    if (result.isNotEmpty()) LazyVerticalStaggeredGrid(
-                        modifier = Modifier.fillMaxSize(),
-                        state = gridState,
-                        columns = if (deviceType == PHONE) StaggeredGridCells.Fixed(2)
-                        else StaggeredGridCells.Adaptive(Dp150),
-                        contentPadding = PaddingValues(
-                            start = Dp24,
-                            end = Dp24,
-                            top = Dp24,
-                            bottom = Dp160
-                        ),
-                        verticalItemSpacing = Dp16,
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = TopCenter
+                ) {
+                    val gridModifier = if (isPhone) Modifier.fillMaxSize()
+                    else Modifier
+                        .widthIn(max = Dp1160)
+                        .fillMaxSize()
+
+                    contents?.let { result ->
+                        if (result.isNotEmpty()) LazyVerticalStaggeredGrid(
+                            modifier = gridModifier,
+                            state = gridState,
+                            columns = if (isPhone) StaggeredGridCells.Fixed(2)
+                            else StaggeredGridCells.Adaptive(180.dp),
+                            contentPadding = PaddingValues(
+                                start = horizontalPadding,
+                                end = horizontalPadding,
+                                top = Dp24,
+                                bottom = Dp160
+                            ),
+                            verticalItemSpacing = Dp16,
+                            horizontalArrangement = spacedBy(Dp16)
+                        ) {
+                            itemsIndexed(
+                                items = result,
+                                key = { _, item -> item.id },
+                                contentType = { _, _ -> "image_finder_item" }
+                            ) { index, item ->
+                                MeverImage(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(if (index % 3 == 0) 0.8f else if (index % 2 == 0) 1.2f else 1f)
+                                        .clip(RoundedCornerShape(Dp8))
+                                        .onCustomClick {
+                                            navigator.navigate(
+                                                route = CollectionContentDetailRoute(
+                                                    contents = result.mapIndexed { contentIndex, contentEntity ->
+                                                        Content(
+                                                            id = contentIndex,
+                                                            isDownloadable = true,
+                                                            isPreview = true,
+                                                            isVideo = false,
+                                                            media = contentEntity.downloadUrl,
+                                                            fileName = contentEntity.fileName
+                                                        )
+                                                    },
+                                                    initialIndex = index
+                                                )
+                                            )
+                                        },
+                                    source = item.thumbnail
+                                )
+                            }
+                        } else KeywordNotFoundComponent()
+                    } ?: LazyVerticalGrid(
+                        modifier = gridModifier.padding(horizontal = horizontalPadding),
+                        columns = if (isPhone) GridCells.Fixed(2)
+                        else GridCells.Adaptive(180.dp),
+                        contentPadding = PaddingValues(vertical = Dp24),
+                        verticalArrangement = spacedBy(Dp16),
                         horizontalArrangement = spacedBy(Dp16)
                     ) {
-                        itemsIndexed(
-                            items = result,
-                            key = { _, item -> item.id },
-                            contentType = { _, item -> item.downloadUrl }
-                        ) { index, item ->
-                            MeverImage(
+                        items(20) {
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .aspectRatio(if (index % 3 == 0) 0.8f else if (index % 2 == 0) 1.2f else 1f)
+                                    .aspectRatio(1f)
                                     .clip(RoundedCornerShape(Dp8))
-                                    .onCustomClick {
-                                        navigator.navigate(
-                                            route = CollectionContentDetailRoute(
-                                                contents = result.mapIndexed { contentIndex, contentEntity ->
-                                                    Content(
-                                                        id = contentIndex,
-                                                        isDownloadable = true,
-                                                        isPreview = true,
-                                                        isVideo = false,
-                                                        media = contentEntity.downloadUrl,
-                                                        fileName = contentEntity.fileName
-                                                    )
-                                                },
-                                                initialIndex = index
-                                            )
-                                        )
-                                    },
-                                source = item.thumbnail
+                                    .meverShimmer()
                             )
                         }
-                    } else KeywordNotFoundComponent()
-                } ?: LazyVerticalGrid(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = Dp24),
-                    columns = if (deviceType == PHONE) GridCells.Fixed(2)
-                    else GridCells.Adaptive(Dp150),
-                    contentPadding = PaddingValues(vertical = Dp24),
-                    verticalArrangement = spacedBy(Dp16),
-                    horizontalArrangement = spacedBy(Dp16)
-                ) {
-                    items(20) {
-                        Box(
-                            modifier = Modifier
-                                .size(Dp150)
-                                .clip(RoundedCornerShape(Dp8))
-                                .meverShimmer()
-                        )
                     }
                 }
             }

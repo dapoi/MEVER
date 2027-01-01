@@ -44,4 +44,7 @@ object Dimens {
     val Dp200 = 200.dp
     val Dp250 = 250.dp
     val Dp500 = 500.dp
+    val Dp720 = 720.dp
+    val Dp840 = 840.dp
+    val Dp1160 = 1160.dp
 }

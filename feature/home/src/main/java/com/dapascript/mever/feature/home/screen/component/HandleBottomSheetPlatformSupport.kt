@@ -2,6 +2,7 @@ package com.dapascript.mever.feature.home.screen.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,14 +29,12 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.DpHalf
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
 import com.dapascript.mever.core.common.ui.theme.TextDimens.Sp18
+import com.dapascript.mever.core.common.util.DeviceType.PHONE
+import com.dapascript.mever.core.common.util.LocalDeviceType
 import com.dapascript.mever.core.common.util.PlatformType
-import com.dapascript.mever.core.common.util.PlatformType.AI
-import com.dapascript.mever.core.common.util.PlatformType.ALL
-import com.dapascript.mever.core.common.util.PlatformType.ART
-import com.dapascript.mever.core.common.util.PlatformType.EXPLORE
-import com.dapascript.mever.core.common.util.PlatformType.YOUTUBE
-import com.dapascript.mever.core.common.util.PlatformType.YOUTUBE_MUSIC
 import com.dapascript.mever.core.common.util.onCustomClick
+import com.dapascript.mever.feature.home.screen.attr.HomeLandingScreenAttr.AlwaysExcludedPlatforms
+import com.dapascript.mever.feature.home.screen.attr.HomeLandingScreenAttr.YouTubePlatforms
 
 @Composable
 internal fun HandleBottomSheetPlatformSupport(
@@ -50,6 +50,16 @@ internal fun HandleBottomSheetPlatformSupport(
     showBottomSheet = showPlatformSupportDialog,
     onDismissBottomSheet = onDismiss
 ) {
+    val isLargeScreen = LocalDeviceType.current != PHONE
+    val hasYouTube = youtubeResolutions.isNotEmpty()
+    val platforms = remember(hasYouTube) {
+        PlatformType.entries
+            .filterNot { platform ->
+                platform in AlwaysExcludedPlatforms || (hasYouTube.not() && platform in YouTubePlatforms)
+            }
+            .map { it.platformName }
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = CenterHorizontally
@@ -76,34 +86,46 @@ internal fun HandleBottomSheetPlatformSupport(
             verticalArrangement = Arrangement.spacedBy(Dp16)
         ) {
             Spacer(modifier = Modifier.size(Dp4))
-            val platforms = PlatformType.entries
-                .filterNot {
-                    it in buildSet {
-                        add(ART)
-                        add(AI)
-                        add(ALL)
-                        add(EXPLORE)
-                        if (youtubeResolutions.isEmpty()) {
-                            add(YOUTUBE)
-                            add(YOUTUBE_MUSIC)
+            if (isLargeScreen) {
+                val rows = remember(platforms) { platforms.chunked(2) }
+                rows.forEachIndexed { rowIndex, rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Dp16)
+                    ) {
+                        rowItems.forEach { platform ->
+                            MeverPlatformSupportedItem(
+                                modifier = Modifier.weight(1f),
+                                iconSize = Dp48,
+                                iconPadding = Dp10,
+                                platformName = platform
+                            )
+                        }
+                        if (rowItems.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
+                    if (rowIndex < rows.lastIndex) HorizontalDivider(
+                        modifier = Modifier.fillMaxWidth(),
+                        thickness = DpHalf,
+                        color = colors.lightGrayGray
+                    )
                 }
-                .map { it.platformName }
+            } else {
+                platforms.forEachIndexed { index, platform ->
+                    MeverPlatformSupportedItem(
+                        modifier = Modifier.fillMaxWidth(),
+                        iconSize = Dp48,
+                        iconPadding = Dp10,
+                        platformName = platform
+                    )
 
-            platforms.forEachIndexed { index, platform ->
-                MeverPlatformSupportedItem(
-                    modifier = Modifier.fillMaxWidth(),
-                    iconSize = Dp48,
-                    iconPadding = Dp10,
-                    platformName = platform
-                )
-
-                if (index < platforms.size - 1) HorizontalDivider(
-                    modifier = Modifier.fillMaxWidth(),
-                    thickness = DpHalf,
-                    color = colors.lightGrayGray
-                )
+                    if (index < platforms.size - 1) HorizontalDivider(
+                        modifier = Modifier.fillMaxWidth(),
+                        thickness = DpHalf,
+                        color = colors.lightGrayGray
+                    )
+                }
             }
             Spacer(modifier = Modifier.size(Dp4))
         }

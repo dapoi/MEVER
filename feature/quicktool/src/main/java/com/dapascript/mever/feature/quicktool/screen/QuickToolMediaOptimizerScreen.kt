@@ -29,11 +29,13 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement.SpaceBetween
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,6 +43,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -116,6 +119,7 @@ import com.dapascript.mever.core.common.ui.component.MeverDialog
 import com.dapascript.mever.core.common.ui.component.MeverProBadge
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp10
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp120
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp14
@@ -132,7 +136,9 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp40
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp48
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp6
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp720
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
+import com.dapascript.mever.core.common.util.isWideTablet
 import com.dapascript.mever.core.common.ui.theme.MeverBlack
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.isDarkMode
@@ -290,6 +296,7 @@ internal fun MediaOptimizerContent(
     onPreviewMedia: (mediaUriOrPath: String, isVideo: Boolean) -> Unit,
     onShareGeneral: (File) -> Unit
 ) {
+    val deviceType = LocalDeviceType.current
     val listState = rememberLazyListState()
     val isCollapsed by remember(listState) {
         derivedStateOf {
@@ -298,6 +305,7 @@ internal fun MediaOptimizerContent(
     }
 
     BaseScreen(
+        lockOrientation = deviceType == PHONE,
         topBarArgs = TopBarArgs(
             title = if (isCollapsed) stringResource(R.string.media_optimizer) else ""
         ),
@@ -367,109 +375,129 @@ internal fun MediaOptimizerBody(
             }
     }
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .padding(top = Dp64)
     ) {
-        if (isCollapsed) {
-            HorizontalDivider(
-                modifier = Modifier.fillMaxWidth(),
-                thickness = Dp1,
-                color = colors.blackWhite.copy(alpha = 0.12f)
-            )
-        }
+        val isPhone = deviceType == PHONE
+        val isWideTablet = isWideTablet(deviceType)
+        val horizontalPadding = if (isPhone) Dp24 else Dp32
+        val contentMaxWidth = if (isWideTablet) Dp1160 else Dp720
 
-        CompositionLocalProvider(LocalOverscrollFactory provides null) {
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                state = listState,
-                contentPadding = PaddingValues(bottom = uiState.getBottomPadding())
-            ) {
-                item {
-                    Column(
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (isCollapsed) {
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(),
+                    thickness = Dp1,
+                    color = colors.blackWhite.copy(alpha = 0.12f)
+                )
+            }
+
+            CompositionLocalProvider(LocalOverscrollFactory provides null) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = TopCenter
+                ) {
+                    LazyColumn(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                top = Dp16,
-                                start = Dp24,
-                                end = Dp24,
-                                bottom = Dp4
-                            )
-                            .graphicsLayer {
-                                alpha = headerAlpha
-                                translationY = (1f - headerAlpha) * -20f
-                            },
-                        verticalArrangement = spacedBy(Dp6)
+                            .fillMaxHeight()
+                            .then(
+                                if (isPhone) Modifier.fillMaxWidth()
+                                else Modifier
+                                    .widthIn(max = contentMaxWidth)
+                                    .fillMaxWidth()
+                            ),
+                        state = listState,
+                        contentPadding = PaddingValues(bottom = uiState.getBottomPadding())
                     ) {
-                        Row(
-                            verticalAlignment = CenterVertically,
-                            horizontalArrangement = spacedBy(Dp10)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.media_optimizer),
-                                style = typography.h2.copy(fontSize = Sp32),
-                                color = colors.blackWhite
-                            )
-                            if (isProActive.not()) {
-                                MeverProBadge()
+                        item(key = "header", contentType = "header") {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        top = Dp16,
+                                        start = horizontalPadding,
+                                        end = horizontalPadding,
+                                        bottom = Dp4
+                                    )
+                                    .graphicsLayer {
+                                        alpha = headerAlpha
+                                        translationY = (1f - headerAlpha) * -20f
+                                    },
+                                verticalArrangement = spacedBy(Dp6)
+                            ) {
+                                Row(
+                                    verticalAlignment = CenterVertically,
+                                    horizontalArrangement = spacedBy(Dp10)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.media_optimizer),
+                                        style = typography.h2.copy(fontSize = Sp32),
+                                        color = colors.blackWhite
+                                    )
+                                    if (isProActive.not()) {
+                                        MeverProBadge()
+                                    }
+                                }
+                                Text(
+                                    text = stringResource(R.string.media_optimizer_desc),
+                                    style = typography.body2,
+                                    color = colors.grayMutedGray
+                                )
                             }
                         }
-                        Text(
-                            text = stringResource(R.string.media_optimizer_desc),
-                            style = typography.body2,
-                            color = colors.grayMutedGray
-                        )
-                    }
-                }
 
-                item {
-                    if (deviceType == PHONE) {
-                        PhoneStudioLayout(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = Dp24, end = Dp24, top = Dp16),
-                            uiState = uiState,
-                            downloadLocation = downloadLocation,
-                            onPickMedia = onPickMedia,
-                            onClear = onClear,
-                            onSelectPreset = onSelectPreset,
-                            onPreviewMedia = onPreviewMedia
-                        )
-                    } else {
-                        TabletStudioLayout(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = Dp24, end = Dp24, top = Dp16),
-                            uiState = uiState,
-                            isProActive = isProActive,
-                            downloadLocation = downloadLocation,
-                            onPickMedia = onPickMedia,
-                            onSelectPreset = onSelectPreset,
-                            onOptimize = onOptimize,
-                            onCancelOptimize = onCancelOptimize,
-                            onClear = onClear,
-                            onPreviewMedia = onPreviewMedia,
-                            onShareGeneral = onShareGeneral
-                        )
+                        item(key = "studio_content", contentType = "studio_content") {
+                            if (isWideTablet) {
+                                TabletStudioLayout(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = horizontalPadding, end = horizontalPadding, top = Dp16),
+                                    uiState = uiState,
+                                    isProActive = isProActive,
+                                    downloadLocation = downloadLocation,
+                                    onPickMedia = onPickMedia,
+                                    onSelectPreset = onSelectPreset,
+                                    onOptimize = onOptimize,
+                                    onCancelOptimize = onCancelOptimize,
+                                    onClear = onClear,
+                                    onPreviewMedia = onPreviewMedia,
+                                    onShareGeneral = onShareGeneral
+                                )
+                            } else {
+                                PhoneStudioLayout(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = horizontalPadding, end = horizontalPadding, top = Dp16),
+                                    uiState = uiState,
+                                    downloadLocation = downloadLocation,
+                                    onPickMedia = onPickMedia,
+                                    onClear = onClear,
+                                    onSelectPreset = onSelectPreset,
+                                    onPreviewMedia = onPreviewMedia
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        if (deviceType == PHONE) {
-            BottomOptimizerDock(
-                uiState = uiState,
-                isProActive = isProActive,
-                showDivider = canScrollDown,
-                onPickMedia = onPickMedia,
-                onOptimize = onOptimize,
-                onCancelOptimize = onCancelOptimize,
-                onClear = onClear,
-                onShareGeneral = onShareGeneral
-            )
+            if (isWideTablet.not()) {
+                BottomOptimizerDock(
+                    uiState = uiState,
+                    isProActive = isProActive,
+                    showDivider = canScrollDown,
+                    isTablet = isPhone.not(),
+                    onPickMedia = onPickMedia,
+                    onOptimize = onOptimize,
+                    onCancelOptimize = onCancelOptimize,
+                    onClear = onClear,
+                    onShareGeneral = onShareGeneral
+                )
+            }
         }
     }
 }
@@ -1017,7 +1045,7 @@ private fun BeforeAfterPhotoCompare(
             targetValue = 0.5f,
             animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
         ) {
-            if (!hasDragged) {
+            if (hasDragged.not()) {
                 splitFraction = value
             }
         }
@@ -1142,7 +1170,7 @@ private fun BeforeAfterPhotoCompare(
 
         // Subtle drag hint pill at top-center until user interacts
         AnimatedVisibility(
-            visible = !hasDragged,
+            visible = hasDragged.not(),
             enter = fadeIn(tween(180)),
             exit = fadeOut(tween(220)),
             modifier = Modifier
@@ -2024,6 +2052,7 @@ private fun BottomOptimizerDock(
     uiState: MediaOptimizerUiState,
     isProActive: Boolean,
     showDivider: Boolean,
+    isTablet: Boolean = false,
     onPickMedia: () -> Unit,
     onOptimize: () -> Unit,
     onCancelOptimize: () -> Unit,
@@ -2034,7 +2063,8 @@ private fun BottomOptimizerDock(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.whiteDark)
-            .navigationBarsPadding()
+            .navigationBarsPadding(),
+        horizontalAlignment = CenterHorizontally
     ) {
         if (showDivider) {
             HorizontalDivider(
@@ -2045,8 +2075,18 @@ private fun BottomOptimizerDock(
         }
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = Dp24, end = Dp24, top = Dp16, bottom = Dp24)
+                .then(
+                    if (isTablet) Modifier
+                        .widthIn(max = Dp720)
+                        .fillMaxWidth()
+                    else Modifier.fillMaxWidth()
+                )
+                .padding(
+                    start = if (isTablet) Dp32 else Dp24,
+                    end = if (isTablet) Dp32 else Dp24,
+                    top = Dp16,
+                    bottom = Dp24
+                )
         ) {
             OptimizerActionButtons(
                 uiState = uiState,

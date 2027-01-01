@@ -17,7 +17,7 @@ internal class SettingFaqViewModel @Inject constructor() : BaseViewModel() {
     fun onExpand(id: Int) {
         _faqList.update { list ->
             list.map {
-                if (it.id == id) it.copy(isExpanded = !it.isExpanded) else it
+                if (it.id == id) it.copy(isExpanded = it.isExpanded.not()) else it
             }
         }
     }

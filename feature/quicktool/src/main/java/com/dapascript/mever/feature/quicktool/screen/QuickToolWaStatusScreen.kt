@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells.Adaptive
 import androidx.compose.foundation.lazy.grid.GridCells.Fixed
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -48,13 +49,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment.Companion.BottomCenter
+import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Alignment.Companion.CenterVertically
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle.Event.ON_RESUME
@@ -72,10 +76,12 @@ import com.dapascript.mever.core.common.ui.component.MeverEmptyItem
 import com.dapascript.mever.core.common.ui.component.MeverImage
 import com.dapascript.mever.core.common.ui.component.meverShimmer
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp150
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp16
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp24
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp3
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp32
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
@@ -161,7 +167,7 @@ internal fun QuickToolWaStatusScreen(
                     )
                 }
 
-                if (!hasRegularFetch && !hasBusinessFetch) {
+                if (hasRegularFetch.not() && hasBusinessFetch.not()) {
                     onFetchFinished()
                 }
             }
@@ -205,7 +211,10 @@ internal fun QuickToolWaStatusScreen(
         }
     }
 
+    val deviceType = LocalDeviceType.current
+
     BaseScreen(
+        lockOrientation = deviceType == PHONE,
         topBarArgs = TopBarArgs(title = if (isExpanded) "" else stringResource(R.string.wa_status)),
         onBackHandler = { navigator.navigateBack() }
     ) {
@@ -313,23 +322,34 @@ private fun WaStatusContent(
         )
     }
     val deviceType = LocalDeviceType.current
+    val isPhone = deviceType == PHONE
+    val horizontalPadding = if (isPhone) Dp24 else Dp32
     val headerScroll = rememberScrollState()
-    val filteredList = when (selectedFilter) {
-        ALL -> waStatuses
-        REGULAR -> waStatuses?.filter { it.waType == REGULAR }
-        BUSINESS -> waStatuses?.filter { it.waType == BUSINESS }
+    val filteredList = remember(waStatuses, selectedFilter) {
+        when (selectedFilter) {
+            ALL -> waStatuses
+            REGULAR -> waStatuses?.filter { it.waType == REGULAR }
+            BUSINESS -> waStatuses?.filter { it.waType == BUSINESS }
+        }
     }
     val isPermissionGranted = when (selectedFilter) {
         ALL -> regularPermissionGranted && businessPermissionGranted
         REGULAR -> regularPermissionGranted
         BUSINESS -> businessPermissionGranted
     }
-    val filters = availableFilters(
-        isWaRegularInstalled = isWaRegularInstalled,
-        isWaBusinessInstalled = isWaBusinessInstalled,
-        regularPermissionGranted = regularPermissionGranted,
-        businessPermissionGranted = businessPermissionGranted
-    )
+    val filters = remember(
+        isWaRegularInstalled,
+        isWaBusinessInstalled,
+        regularPermissionGranted,
+        businessPermissionGranted
+    ) {
+        availableFilters(
+            isWaRegularInstalled = isWaRegularInstalled,
+            isWaBusinessInstalled = isWaBusinessInstalled,
+            regularPermissionGranted = regularPermissionGranted,
+            businessPermissionGranted = businessPermissionGranted
+        )
+    }
 
     LaunchedEffect(filters) {
         if (selectedFilter !in filters && filters.isNotEmpty()) {
@@ -339,52 +359,62 @@ private fun WaStatusContent(
 
     CompositionLocalProvider(LocalOverscrollFactory provides null) {
         Box(modifier = modifier) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                AnimatedVisibility(
-                    visible = isExpanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .padding(top = Dp16, start = Dp24, end = Dp24)
-                            .onGloballyPositioned { onSetTitleHeight(it.size.height) },
-                        verticalArrangement = spacedBy(Dp8)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.wa_status),
-                            style = typography.h2.copy(fontSize = Sp32),
-                            color = colors.blackWhite
-                        )
-                        Text(
-                            modifier = Modifier.padding(bottom = Dp24),
-                            text = stringResource(R.string.wa_status_desc),
-                            style = typography.body2,
-                            color = colors.grayLightGray
-                        )
-                    }
-                }
-                if (isWaRegularInstalled && isWaBusinessInstalled) Row(
-                    modifier = Modifier
-                        .background(colors.whiteDark)
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = CenterHorizontally
+            ) {
+                Column(
+                    modifier = if (isPhone) Modifier.fillMaxWidth()
+                    else Modifier
+                        .widthIn(max = Dp1160)
                         .fillMaxWidth()
-                        .horizontalScroll(headerScroll)
-                        .padding(start = Dp24, top = Dp16, bottom = Dp24),
-                    horizontalArrangement = spacedBy(Dp8),
-                    verticalAlignment = CenterVertically
                 ) {
-                    filters.forEach { filter ->
-                        MeverButton(
-                            title = stringResource(filter.label),
-                            shape = RoundedCornerShape(Dp64),
-                            buttonType = if (selectedFilter == filter) Filled(
-                                backgroundColor = colors.alwaysPurple,
-                                contentColor = colors.alwaysWhiteBlack
-                            ) else Outlined(
-                                borderColor = colors.alwaysPurple,
-                                contentColor = colors.alwaysPurple
+                    AnimatedVisibility(
+                        visible = isExpanded,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .padding(top = Dp16, start = horizontalPadding, end = horizontalPadding)
+                                .onSizeChanged { onSetTitleHeight(it.height) },
+                            verticalArrangement = spacedBy(Dp8)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.wa_status),
+                                style = typography.h2.copy(fontSize = Sp32),
+                                color = colors.blackWhite
                             )
-                        ) { selectedFilter = filter }
+                            Text(
+                                modifier = Modifier.padding(bottom = Dp24),
+                                text = stringResource(R.string.wa_status_desc),
+                                style = typography.body2,
+                                color = colors.grayLightGray
+                            )
+                        }
+                    }
+                    if (isWaRegularInstalled && isWaBusinessInstalled) Row(
+                        modifier = Modifier
+                            .background(colors.whiteDark)
+                            .fillMaxWidth()
+                            .horizontalScroll(headerScroll)
+                            .padding(start = horizontalPadding, end = horizontalPadding, top = Dp16, bottom = Dp24),
+                        horizontalArrangement = spacedBy(Dp8),
+                        verticalAlignment = CenterVertically
+                    ) {
+                        filters.forEach { filter ->
+                            MeverButton(
+                                title = stringResource(filter.label),
+                                shape = RoundedCornerShape(Dp64),
+                                buttonType = if (selectedFilter == filter) Filled(
+                                    backgroundColor = colors.alwaysPurple,
+                                    contentColor = colors.alwaysWhiteBlack
+                                ) else Outlined(
+                                    borderColor = colors.alwaysPurple,
+                                    contentColor = colors.alwaysPurple
+                                )
+                            ) { selectedFilter = filter }
+                        }
                     }
                 }
                 if (isExpanded.not()) {
@@ -396,69 +426,82 @@ private fun WaStatusContent(
                         color = colors.blackWhite.copy(alpha = 0.12f)
                     )
                 }
-                filteredList?.let { data ->
-                    if (data.isNotEmpty()) LazyVerticalGrid(
-                        modifier = Modifier.weight(1f),
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = TopCenter
+                ) {
+                    val gridModifier = if (isPhone) Modifier.fillMaxSize()
+                    else Modifier
+                        .widthIn(max = Dp1160)
+                        .fillMaxSize()
+
+                    filteredList?.let { data ->
+                        if (data.isNotEmpty()) LazyVerticalGrid(
+                            modifier = gridModifier,
+                            state = listState,
+                            columns = if (isPhone) Fixed(2) else Adaptive(180.dp),
+                            contentPadding = PaddingValues(
+                                start = horizontalPadding,
+                                end = horizontalPadding,
+                                bottom = Dp150
+                            ),
+                            horizontalArrangement = spacedBy(Dp16),
+                            verticalArrangement = spacedBy(Dp16)
+                        ) {
+                            items(
+                                items = data,
+                                key = { it.uri.toString() },
+                                contentType = { "wa_status_item" }
+                            ) { item ->
+                                MeverImage(
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .clip(RoundedCornerShape(Dp8))
+                                        .aspectRatio(9f / 16f)
+                                        .onCustomClick { onClickNavigate(item) },
+                                    source = item.uri,
+                                    isVideoThumbnail = item.isVideo
+                                )
+                            }
+                        } else {
+                            MeverEmptyItem(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = horizontalPadding),
+                                isHorizontal = isPhone.not(),
+                                title = stringResource(R.string.wa_empty_title),
+                                description = stringResource(
+                                    if (isPermissionGranted) R.string.empty_wa_status_desc
+                                    else R.string.permission_request_wa
+                                ),
+                                actionButtonLabel = if (isPermissionGranted) null else stringResource(R.string.permission_request_title),
+                                onClickAction = if (isPermissionGranted) null else {
+                                    { onRequestPermission(selectedFilter) }
+                                }
+                            )
+                        }
+                    } ?: LazyVerticalGrid(
+                        modifier = gridModifier,
                         state = listState,
-                        columns = if (deviceType == PHONE) Fixed(2) else Adaptive(Dp150),
+                        columns = if (isPhone) Fixed(2) else Adaptive(180.dp),
                         contentPadding = PaddingValues(
-                            start = Dp24,
-                            end = Dp24,
+                            start = horizontalPadding,
+                            end = horizontalPadding,
                             bottom = Dp150
                         ),
                         horizontalArrangement = spacedBy(Dp16),
                         verticalArrangement = spacedBy(Dp16)
                     ) {
-                        items(
-                            items = data,
-                            key = { it.uri.toString() },
-                            contentType = { "wa_status_item" }
-                        ) { item ->
-                            MeverImage(
+                        items(8) {
+                            Box(
                                 modifier = Modifier
-                                    .animateItem()
                                     .clip(RoundedCornerShape(Dp8))
                                     .aspectRatio(9f / 16f)
-                                    .onCustomClick { onClickNavigate(item) },
-                                source = item.uri,
-                                isVideoThumbnail = item.isVideo
+                                    .meverShimmer()
                             )
                         }
-                    } else {
-                        MeverEmptyItem(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = Dp24),
-                            title = stringResource(R.string.wa_empty_title),
-                            description = stringResource(
-                                if (isPermissionGranted) R.string.empty_wa_status_desc
-                                else R.string.permission_request_wa
-                            ),
-                            actionButtonLabel = if (isPermissionGranted) null else stringResource(R.string.permission_request_title),
-                            onClickAction = if (isPermissionGranted) null else {
-                                { onRequestPermission(selectedFilter) }
-                            }
-                        )
-                    }
-                } ?: LazyVerticalGrid(
-                    modifier = Modifier.weight(1f),
-                    state = listState,
-                    columns = if (deviceType == PHONE) Fixed(2) else Adaptive(Dp150),
-                    contentPadding = PaddingValues(
-                        start = Dp24,
-                        end = Dp24,
-                        bottom = Dp150
-                    ),
-                    horizontalArrangement = spacedBy(Dp16),
-                    verticalArrangement = spacedBy(Dp16)
-                ) {
-                    items(8) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(Dp8))
-                                .aspectRatio(9f / 16f)
-                                .meverShimmer()
-                        )
                     }
                 }
             }

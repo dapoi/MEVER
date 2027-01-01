@@ -30,7 +30,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
@@ -38,17 +37,20 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement.SpaceBetween
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -77,6 +79,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Alignment.Companion.CenterVertically
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.alpha
@@ -132,6 +135,7 @@ import com.dapascript.mever.core.common.ui.component.MeverPermissionHandler
 import com.dapascript.mever.core.common.ui.component.rememberInterstitialAd
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp10
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp120
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp14
@@ -148,7 +152,9 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp4
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp52
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp6
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp720
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
+import com.dapascript.mever.core.common.util.isWideTablet
 import com.dapascript.mever.core.common.ui.theme.MeverBlack
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.isDarkMode
@@ -245,7 +251,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }
             .distinctUntilChanged()
-            .filter { !it }
+            .filter { it.not() }
             .collect {
                 if (listState.firstVisibleItemIndex == 0) {
                     val headerSize = listState.layoutInfo.visibleItemsInfo
@@ -288,7 +294,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
     }
     val launchCamera = {
         val imageDir = File(context.cacheDir, "images")
-        if (!imageDir.exists()) imageDir.mkdirs()
+        if (imageDir.exists().not()) imageDir.mkdirs()
         val tempFile = File.createTempFile("camera_image", ".jpg", imageDir)
         val uri = getUriForFile(context, "${context.packageName}.fileprovider", tempFile)
         cameraUri = uri
@@ -296,17 +302,17 @@ internal fun QuickToolAiBackgroundRemovalScreen(
     }
 
     val onPickImage = {
-        if (!isProcessing && !isLoading) {
+        if (isProcessing.not() && isLoading.not()) {
             showSourceDialog = true
         }
     }
     val onPickFromGallery = {
-        if (!isProcessing && !isLoading) {
+        if (isProcessing.not() && isLoading.not()) {
             imagePicker.launch(PickVisualMediaRequest(ImageOnly))
         }
     }
     val onPickFromCamera = {
-        if (!isProcessing && !isLoading) {
+        if (isProcessing.not() && isLoading.not()) {
             if (getCameraPermission().all { context.checkSelfPermission(it) == PERMISSION_GRANTED }) {
                 launchCamera()
             } else {
@@ -358,7 +364,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
         )
     }
     val onSaveImage = {
-        if (!isLoading && !isProcessing) {
+        if (isLoading.not() && isProcessing.not()) {
             val storagePermissions = getStoragePermission()
             if (storagePermissions.all { context.checkSelfPermission(it) == PERMISSION_GRANTED }) {
                 triggerSaveImage()
@@ -498,12 +504,18 @@ internal fun QuickToolAiBackgroundRemovalScreen(
     )
 
     BaseScreen(
+        lockOrientation = deviceType == PHONE,
         topBarArgs = TopBarArgs(
             title = if (isCollapsed) stringResource(R.string.remove_bg) else ""
         ),
         onBackHandler = { navigator.navigateBack() }
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isPhone = deviceType == PHONE
+            val isWideTablet = isWideTablet(deviceType)
+            val horizontalPadding = if (isPhone) Dp24 else Dp32
+            val contentMaxWidth = if (isWideTablet) Dp1160 else Dp720
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -517,7 +529,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                     )
                 }
                 CompositionLocalProvider(LocalOverscrollFactory provides null) {
-                    LazyColumn(
+                    Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
@@ -525,87 +537,99 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                                 side = Bottom,
                                 isVisible = showBottomFade
                             ),
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = if (imageUri != null) Dp120 else Dp24)
+                        contentAlignment = TopCenter
                     ) {
-                        item {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(
-                                        top = Dp16,
-                                        start = Dp24,
-                                        end = Dp24,
-                                        bottom = Dp20
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .then(
+                                    if (isPhone) Modifier.fillMaxWidth()
+                                    else Modifier
+                                        .widthIn(max = contentMaxWidth)
+                                        .fillMaxWidth()
+                                ),
+                            state = listState,
+                            contentPadding = PaddingValues(bottom = if (imageUri != null) Dp120 else Dp24)
+                        ) {
+                            item(key = "header", contentType = "header") {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(
+                                            top = Dp16,
+                                            start = horizontalPadding,
+                                            end = horizontalPadding,
+                                            bottom = Dp20
+                                        )
+                                        .graphicsLayer {
+                                            alpha = headerAlpha
+                                            translationY = (1f - headerAlpha) * -20f
+                                        },
+                                    verticalArrangement = spacedBy(Dp6)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.remove_bg),
+                                        style = typography.h2.copy(fontSize = Sp32),
+                                        color = colors.blackWhite
                                     )
-                                    .graphicsLayer {
-                                        alpha = headerAlpha
-                                        translationY = (1f - headerAlpha) * -20f
-                                    },
-                                verticalArrangement = spacedBy(Dp6)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.remove_bg),
-                                    style = typography.h2.copy(fontSize = Sp32),
-                                    color = colors.blackWhite
-                                )
-                                Text(
-                                    text = stringResource(R.string.remove_bg_desc),
-                                    style = typography.body2,
-                                    color = colors.grayMutedGray
-                                )
+                                    Text(
+                                        text = stringResource(R.string.remove_bg_desc),
+                                        style = typography.body2,
+                                        color = colors.grayMutedGray
+                                    )
+                                }
                             }
-                        }
-                        item {
-                            if (deviceType == PHONE) {
-                                PhoneBgRemovalLayout(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = Dp24),
-                                    imageUri = imageUri,
-                                    resultBitmap = resultBitmap,
-                                    selectedBackground = selectedBackground,
-                                    isProcessing = isProcessing,
-                                    isLoading = isLoading,
-                                    isSaved = isSaved,
-                                    errorMessage = errorMessage,
-                                    onPickImage = onPickImage,
-                                    onPickBackground = onPickBackground,
-                                    onSelectBackground = { selectBackground(it) },
-                                    onOpenColorPicker = { showColorPicker = true },
-                                    onPreviewImage = onPreviewImage
-                                )
-                            } else {
-                                TabletBgRemovalLayout(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = Dp24),
-                                    imageUri = imageUri,
-                                    resultBitmap = resultBitmap,
-                                    selectedBackground = selectedBackground,
-                                    isProcessing = isProcessing,
-                                    isLoading = isLoading,
-                                    isSaved = isSaved,
-                                    errorMessage = errorMessage,
-                                    onPickImage = onPickImage,
-                                    onPickBackground = onPickBackground,
-                                    onSelectBackground = { selectBackground(it) },
-                                    onOpenColorPicker = { showColorPicker = true },
-                                    onPreviewImage = onPreviewImage,
-                                    onRemoveBackground = onRemoveBackground,
-                                    onSaveImage = onSaveImage,
-                                    onOpenGallery = {
-                                        onOpenGallery()
-                                        onClearImage()
-                                    },
-                                    onClearImage = onClearImage
-                                )
+                            item(key = "bg_removal_content", contentType = "bg_removal_content") {
+                                if (isWideTablet) {
+                                    TabletBgRemovalLayout(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = horizontalPadding),
+                                        imageUri = imageUri,
+                                        resultBitmap = resultBitmap,
+                                        selectedBackground = selectedBackground,
+                                        isProcessing = isProcessing,
+                                        isLoading = isLoading,
+                                        isSaved = isSaved,
+                                        errorMessage = errorMessage,
+                                        onPickImage = onPickImage,
+                                        onPickBackground = onPickBackground,
+                                        onSelectBackground = { selectBackground(it) },
+                                        onOpenColorPicker = { showColorPicker = true },
+                                        onPreviewImage = onPreviewImage,
+                                        onRemoveBackground = onRemoveBackground,
+                                        onSaveImage = onSaveImage,
+                                        onOpenGallery = {
+                                            onOpenGallery()
+                                            onClearImage()
+                                        },
+                                        onClearImage = onClearImage
+                                    )
+                                } else {
+                                    PhoneBgRemovalLayout(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = horizontalPadding),
+                                        imageUri = imageUri,
+                                        resultBitmap = resultBitmap,
+                                        selectedBackground = selectedBackground,
+                                        isProcessing = isProcessing,
+                                        isLoading = isLoading,
+                                        isSaved = isSaved,
+                                        errorMessage = errorMessage,
+                                        onPickImage = onPickImage,
+                                        onPickBackground = onPickBackground,
+                                        onSelectBackground = { selectBackground(it) },
+                                        onOpenColorPicker = { showColorPicker = true },
+                                        onPreviewImage = onPreviewImage
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
-                if (deviceType == PHONE) {
+                if (isWideTablet.not()) {
                     BgRemovalBottomDock(
                         isProcessing = isProcessing,
                         isLoading = isLoading,
@@ -613,6 +637,7 @@ internal fun QuickToolAiBackgroundRemovalScreen(
                         imageUri = imageUri,
                         resultBitmap = resultBitmap,
                         showDivider = showBottomFade,
+                        isTablet = isPhone.not(),
                         onPickImage = onPickImage,
                         onRemoveBackground = onRemoveBackground,
                         onSaveImage = onSaveImage,
@@ -636,6 +661,7 @@ private fun BgRemovalBottomDock(
     imageUri: Uri?,
     resultBitmap: Bitmap?,
     showDivider: Boolean,
+    isTablet: Boolean = false,
     onPickImage: () -> Unit,
     onRemoveBackground: () -> Unit,
     onSaveImage: () -> Unit,
@@ -646,7 +672,8 @@ private fun BgRemovalBottomDock(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.whiteDark)
-            .navigationBarsPadding()
+            .navigationBarsPadding(),
+        horizontalAlignment = CenterHorizontally
     ) {
         if (showDivider) {
             HorizontalDivider(
@@ -657,8 +684,16 @@ private fun BgRemovalBottomDock(
         }
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Dp24, vertical = Dp16)
+                .then(
+                    if (isTablet) Modifier
+                        .widthIn(max = Dp720)
+                        .fillMaxWidth()
+                    else Modifier.fillMaxWidth()
+                )
+                .padding(
+                    horizontal = if (isTablet) Dp32 else Dp24,
+                    vertical = Dp16
+                )
         ) {
             ActionButtons(
                 modifier = Modifier.fillMaxWidth(),
@@ -709,7 +744,7 @@ private fun PhoneBgRemovalLayout(
         )
 
         AnimatedVisibility(
-            visible = resultBitmap != null && !isSaved,
+            visible = resultBitmap != null && isSaved.not(),
             enter = fadeIn(tween(durationMillis = 220, easing = FastOutSlowInEasing)) +
                     expandVertically(tween(durationMillis = 220, easing = FastOutSlowInEasing)),
             exit = fadeOut(tween(durationMillis = 180, easing = FastOutSlowInEasing)) +
@@ -720,9 +755,9 @@ private fun PhoneBgRemovalLayout(
                     .fillMaxWidth()
                     .alpha(if (isLoading) 0.55f else 1f),
                 selectedBackground = selectedBackground,
-                onPickBackground = { if (!isLoading) onPickBackground() },
-                onSelectBackground = { if (!isLoading) onSelectBackground(it) },
-                onOpenColorPicker = { if (!isLoading) onOpenColorPicker() }
+                onPickBackground = { if (isLoading.not()) onPickBackground() },
+                onSelectBackground = { if (isLoading.not()) onSelectBackground(it) },
+                onOpenColorPicker = { if (isLoading.not()) onOpenColorPicker() }
             )
         }
 
@@ -775,7 +810,7 @@ private fun TabletBgRemovalLayout(
             verticalArrangement = spacedBy(Dp18)
         ) {
             AnimatedVisibility(
-                visible = resultBitmap != null && !isSaved,
+                visible = resultBitmap != null && isSaved.not(),
                 enter = fadeIn(tween(durationMillis = 220, easing = FastOutSlowInEasing)) +
                         expandVertically(tween(durationMillis = 220, easing = FastOutSlowInEasing)),
                 exit = fadeOut(tween(durationMillis = 180, easing = FastOutSlowInEasing)) +
@@ -786,9 +821,9 @@ private fun TabletBgRemovalLayout(
                         .fillMaxWidth()
                         .alpha(if (isLoading) 0.55f else 1f),
                     selectedBackground = selectedBackground,
-                    onPickBackground = { if (!isLoading) onPickBackground() },
-                    onSelectBackground = { if (!isLoading) onSelectBackground(it) },
-                    onOpenColorPicker = { if (!isLoading) onOpenColorPicker() }
+                    onPickBackground = { if (isLoading.not()) onPickBackground() },
+                    onSelectBackground = { if (isLoading.not()) onSelectBackground(it) },
+                    onOpenColorPicker = { if (isLoading.not()) onOpenColorPicker() }
                 )
             }
             StatusSection(
@@ -844,7 +879,7 @@ private fun ImageStageCard(
                         )
                     )
                 )
-                .onCustomClick(enabled = !isBusy) { onPickImage() },
+                .onCustomClick(enabled = isBusy.not()) { onPickImage() },
             contentAlignment = Center
         ) {
             DashedBorderOverlay(
@@ -860,14 +895,14 @@ private fun ImageStageCard(
 
     val containerShape = RoundedCornerShape(Dp20)
     var showOriginal by remember(imageUri, resultBitmap) { mutableStateOf(false) }
-    val showCutout = resultBitmap != null && !showOriginal
+    val showCutout = resultBitmap != null && showOriginal.not()
     val cutoutAlpha by animateFloatAsState(
         targetValue = if (showCutout) 1f else 0f,
         animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
         label = "cutout_compare_alpha"
     )
     val resultImageBitmap = remember(resultBitmap) {
-        resultBitmap?.takeIf { !it.isRecycled }?.asImageBitmap()
+        resultBitmap?.takeIf { it.isRecycled.not() }?.asImageBitmap()
     }
     val checkerboardTileColor =
         if (isDarkMode) MeverWhite.copy(alpha = 0.08f) else Color.Gray.copy(alpha = 0.13f)
@@ -914,7 +949,7 @@ private fun ImageStageCard(
                         }
                     }
                 }
-                .onCustomClick(enabled = !isBusy && resultBitmap != null) {
+                .onCustomClick(enabled = isBusy.not() && resultBitmap != null) {
                     onPreviewImage()
                 },
             contentAlignment = Center
@@ -966,7 +1001,7 @@ private fun ImageStageCard(
         }
 
         // Structured footer bar below the preview (matching MediaOptimizer & VideoToAudio)
-        if (!isProcessing) {
+        if (isProcessing.not()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -988,7 +1023,7 @@ private fun ImageStageCard(
                                 else colors.purpleSoftPurple.copy(alpha = if (isDarkMode) 0.34f else 0.22f),
                                 shape = CircleShape
                             )
-                            .onCustomClick(enabled = !isLoading) { showOriginal = !showOriginal }
+                            .onCustomClick(enabled = isLoading.not()) { showOriginal = showOriginal.not() }
                             .padding(horizontal = Dp12, vertical = Dp6),
                         verticalAlignment = CenterVertically
                     ) {
@@ -1021,7 +1056,7 @@ private fun ImageStageCard(
                                     color = colors.purpleSoftPurple.copy(alpha = if (isDarkMode) 0.34f else 0.22f),
                                     shape = CircleShape
                                 )
-                                .onCustomClick(enabled = !isLoading) { onPreviewImage() },
+                                .onCustomClick(enabled = isLoading.not()) { onPreviewImage() },
                             contentAlignment = Center
                         ) {
                             Icon(
@@ -1042,7 +1077,7 @@ private fun ImageStageCard(
                                 color = colors.purpleSoftPurple.copy(alpha = if (isDarkMode) 0.34f else 0.22f),
                                 shape = CircleShape
                             )
-                            .onCustomClick(enabled = !isLoading) { onPickImage() }
+                            .onCustomClick(enabled = isLoading.not()) { onPickImage() }
                             .padding(horizontal = Dp12, vertical = Dp6),
                         horizontalArrangement = spacedBy(Dp6),
                         verticalAlignment = CenterVertically
@@ -1072,17 +1107,25 @@ private fun DashedBorderOverlay(
     strokeWidth: Dp,
     modifier: Modifier = Modifier
 ) {
-    Canvas(modifier = modifier.padding(strokeWidth / 2)) {
-        val radiusPx = cornerRadius.toPx()
-        drawRoundRect(
-            color = color,
-            cornerRadius = CornerRadius(radiusPx, radiusPx),
-            style = Stroke(
-                width = strokeWidth.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 12f), 0f)
-            )
-        )
-    }
+    Box(
+        modifier = modifier
+            .padding(strokeWidth / 2)
+            .drawWithCache {
+                val radiusPx = cornerRadius.toPx()
+                val corner = CornerRadius(radiusPx, radiusPx)
+                val stroke = Stroke(
+                    width = strokeWidth.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 12f), 0f)
+                )
+                onDrawBehind {
+                    drawRoundRect(
+                        color = color,
+                        cornerRadius = corner,
+                        style = stroke
+                    )
+                }
+            }
+    )
 }
 
 @Composable
@@ -1527,7 +1570,7 @@ private fun StatusSection(
             resultBitmap == null -> stringResource(R.string.hint_ready)
             else -> stringResource(R.string.hint_success)
         }
-        val isSuccess = resultBitmap != null && !isProcessing
+        val isSuccess = resultBitmap != null && isProcessing.not()
 
         Row(
             modifier = Modifier
@@ -1703,7 +1746,7 @@ private fun ActionButtons(
                 contentColor = colors.alwaysWhiteBlack
             ),
             isLoading = isProcessing || isLoading,
-            isEnabled = !isProcessing && !isLoading,
+            isEnabled = isProcessing.not() && isLoading.not(),
             onClick = when {
                 imageUri == null -> onPickImage
                 isSaved -> onOpenGallery
@@ -1711,7 +1754,7 @@ private fun ActionButtons(
                 else -> onRemoveBackground
             }
         )
-        if (imageUri != null && !isLoading && !isProcessing) {
+        if (imageUri != null && isLoading.not() && isProcessing.not()) {
             MeverButton(
                 modifier = Modifier
                     .weight(0.38f)

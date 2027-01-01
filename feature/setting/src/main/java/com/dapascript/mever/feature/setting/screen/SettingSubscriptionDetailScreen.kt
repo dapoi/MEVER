@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,34 +71,46 @@ import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.isDarkMode
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.typography
 import com.dapascript.mever.core.common.ui.theme.MeverWhite
+import com.dapascript.mever.core.common.util.DeviceType.PHONE
+import com.dapascript.mever.core.common.util.LocalDeviceType
 import com.dapascript.mever.core.common.util.navigateToBrowser
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
 import com.dapascript.mever.core.navigation.helper.Navigator
 import com.dapascript.mever.feature.setting.viewmodel.SettingSubscriptionDetailViewModel
 import androidx.compose.ui.unit.dp
-
-private const val PLAY_STORE_SUBSCRIPTION_URL =
-    "https://play.google.com/store/account/subscriptions?package=com.dapascript.mever"
+import com.dapascript.mever.feature.setting.screen.attr.SettingSubscriptionDetailAttr.PLAY_STORE_SUBSCRIPTION_URL
+import com.dapascript.mever.feature.setting.screen.attr.SettingSubscriptionDetailAttr.SubscriptionBenefitItem
 
 @Composable
 internal fun SettingSubscriptionDetailScreen(
     navigator: Navigator,
+    isEmbedded: Boolean = false,
     viewModel: SettingSubscriptionDetailViewModel = hiltViewModel()
 ) = with(viewModel) {
     val context = LocalContext.current
+    val deviceType = LocalDeviceType.current
     val expirationDateStr = expirationDateString.collectAsStateValue()
     val willRenew = proWillRenew.collectAsStateValue()
 
-    BaseScreen(
-        topBarArgs = TopBarArgs(title = stringResource(R.string.subscription_details)),
-        onBackHandler = { navigator.navigateBack() }
-    ) {
+    val screenContent: @Composable () -> Unit = {
         SettingSubscriptionDetailContent(
             expirationDateStr = expirationDateStr,
             willRenew = willRenew,
+            isEmbedded = isEmbedded,
             onManageSubscriptionClick = {
                 navigateToBrowser(context, PLAY_STORE_SUBSCRIPTION_URL)
             }
+        )
+    }
+
+    if (isEmbedded) {
+        screenContent()
+    } else {
+        BaseScreen(
+            lockOrientation = deviceType == PHONE,
+            topBarArgs = TopBarArgs(title = stringResource(R.string.subscription_details)),
+            onBackHandler = { navigator.navigateBack() },
+            content = screenContent
         )
     }
 }
@@ -106,8 +120,10 @@ internal fun SettingSubscriptionDetailContent(
     expirationDateStr: String?,
     willRenew: Boolean,
     onManageSubscriptionClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isEmbedded: Boolean = false
 ) {
+    val deviceType = LocalDeviceType.current
     val scrollState = rememberScrollState()
     val showTopDivider by remember {
         derivedStateOf { scrollState.canScrollBackward }
@@ -119,18 +135,25 @@ internal fun SettingSubscriptionDetailContent(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(top = Dp60)
+            .then(if (isEmbedded) Modifier else Modifier.padding(top = Dp60))
     ) {
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
+                .fillMaxWidth(),
+            contentAlignment = TopCenter
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxHeight()
+                    .then(
+                        if (deviceType == PHONE || isEmbedded) Modifier.fillMaxWidth()
+                        else Modifier
+                            .widthIn(max = 680.dp)
+                            .fillMaxWidth()
+                    )
                     .verticalScroll(scrollState)
-                    .padding(horizontal = Dp20, vertical = Dp16),
+                    .padding(horizontal = if (deviceType == PHONE) Dp20 else Dp32, vertical = Dp16),
                 verticalArrangement = spacedBy(Dp20)
             ) {
                 MembershipPassCard(
@@ -145,7 +168,7 @@ internal fun SettingSubscriptionDetailContent(
                 Spacer(modifier = Modifier.height(Dp4))
             }
 
-            if (showTopDivider) {
+            if (showTopDivider && isEmbedded.not()) {
                 HorizontalDivider(
                     modifier = Modifier
                         .align(TopCenter)
@@ -499,6 +522,8 @@ private fun SubscriptionBottomBar(
     showDivider: Boolean,
     onManageSubscriptionClick: () -> Unit
 ) {
+    val deviceType = LocalDeviceType.current
+
     if (showDivider) {
         HorizontalDivider(
             modifier = Modifier.fillMaxWidth(),
@@ -511,39 +536,44 @@ private fun SubscriptionBottomBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.whiteDark)
-            .navigationBarsPadding()
-            .padding(horizontal = Dp20, vertical = Dp12),
-        horizontalAlignment = CenterHorizontally,
-        verticalArrangement = spacedBy(Dp8)
+            .navigationBarsPadding(),
+        horizontalAlignment = CenterHorizontally
     ) {
-        MeverButton(
-            title = stringResource(R.string.manage_subscription),
-            buttonType = MeverButtonType.Filled(
-                backgroundColor = colors.lightPurpleDarkGray,
-                contentColor = colors.alwaysPurple,
-                borderColor = colors.alwaysPurple.copy(alpha = 0.35f)
-            ),
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(Dp48),
-            shape = RoundedCornerShape(Dp24),
-            textStyle = typography.bodyBold1,
-            trailingIcon = painterResource(R.drawable.ic_link),
-            trailingIconSize = Dp16,
-            iconSpacing = Dp8,
-            onClick = onManageSubscriptionClick
-        )
-        Text(
-            text = stringResource(R.string.cancel_anytime_google_play),
-            style = typography.label3,
-            color = colors.blackWhite.copy(alpha = 0.55f),
-            textAlign = TextAlign.Center
-        )
+                .then(
+                    if (deviceType == PHONE) Modifier.fillMaxWidth()
+                    else Modifier
+                        .widthIn(max = 680.dp)
+                        .fillMaxWidth()
+                )
+                .padding(horizontal = if (deviceType == PHONE) Dp20 else Dp32, vertical = Dp12),
+            horizontalAlignment = CenterHorizontally,
+            verticalArrangement = spacedBy(Dp8)
+        ) {
+            MeverButton(
+                title = stringResource(R.string.manage_subscription),
+                buttonType = MeverButtonType.Filled(
+                    backgroundColor = colors.lightPurpleDarkGray,
+                    contentColor = colors.alwaysPurple,
+                    borderColor = colors.alwaysPurple.copy(alpha = 0.35f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(Dp48),
+                shape = RoundedCornerShape(Dp24),
+                textStyle = typography.bodyBold1,
+                trailingIcon = painterResource(R.drawable.ic_link),
+                trailingIconSize = Dp16,
+                iconSpacing = Dp8,
+                onClick = onManageSubscriptionClick
+            )
+            Text(
+                text = stringResource(R.string.cancel_anytime_google_play),
+                style = typography.label3,
+                color = colors.blackWhite.copy(alpha = 0.55f),
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
-
-private data class SubscriptionBenefitItem(
-    val iconRes: Int,
-    val titleRes: Int,
-    val descRes: Int
-)

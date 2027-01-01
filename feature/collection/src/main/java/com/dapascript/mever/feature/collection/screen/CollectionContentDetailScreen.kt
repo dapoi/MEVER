@@ -8,7 +8,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.SnackbarDuration.Long
@@ -26,6 +28,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
@@ -163,22 +166,23 @@ internal fun CollectionContentDetailScreen(
                 beyondViewportPageCount = 1,
                 key = { page -> args.contents[page].id }
             ) { page ->
-                val pageOffset =
-                    ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
                 val itemModifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
+                        val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                            .absoluteValue
+                            .coerceIn(0f, 1f)
                         val scale = lerp(
                             start = 1f,
                             stop = 0.85f,
-                            fraction = pageOffset.coerceIn(0f, 1f)
+                            fraction = pageOffset
                         )
                         scaleX = scale
                         scaleY = scale
                         alpha = lerp(
                             start = 1f,
                             stop = 0.5f,
-                            fraction = pageOffset.coerceIn(0f, 1f)
+                            fraction = pageOffset
                         )
                     }
                 val content = args.contents[page]
@@ -210,10 +214,10 @@ internal fun CollectionContentDetailScreen(
                                 AudioExtractorProcessor.extractAudio(context, media)
                                     .onSuccess { file ->
                                         lastExtractedAudioFile = file
-                                        snackbarMessage = context.getString(R.string.audio_extracted_success)
+                                        snackbarMessage = resources.getString(R.string.audio_extracted_success)
                                     }
                                     .onFailure {
-                                        snackbarMessage = context.getString(R.string.audio_extraction_failed)
+                                        snackbarMessage = resources.getString(R.string.audio_extraction_failed)
                                     }
                             }
                         }
@@ -251,6 +255,8 @@ internal fun CollectionContentDetailScreen(
             MeverSnackbar(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .widthIn(max = 560.dp)
                     .padding(start = Dp24, end = Dp24, bottom = Dp40),
                 message = snackbarMessage,
                 duration = Long,

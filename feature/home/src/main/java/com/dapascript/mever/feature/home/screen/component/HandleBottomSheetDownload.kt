@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -156,14 +157,21 @@ internal fun HandleBottomSheetDownload(
                     ),
                 verticalArrangement = spacedBy(Dp4)
             ) {
-                if (isMusic) MeverImage(
+                if (isMusic) Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(Dp250)
-                        .padding(vertical = Dp16, horizontal = Dp24)
-                        .clip(RoundedCornerShape(Dp12)),
-                    source = if (isDownloadProcessing) null else stableListContent.first().thumbnail.ifEmpty { R.drawable.ic_music }
-                )
+                        .padding(vertical = Dp16, horizontal = Dp24),
+                    contentAlignment = Center
+                ) {
+                    MeverImage(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = Dp250)
+                            .height(Dp250)
+                            .clip(RoundedCornerShape(Dp12)),
+                        source = if (isDownloadProcessing) null else stableListContent.first().thumbnail.ifEmpty { R.drawable.ic_music }
+                    )
+                }
                 stableListContent.forEachIndexed { index, content ->
                     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                         MeverCheckBoxButton(

@@ -23,12 +23,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement.SpaceBetween
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +39,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -66,6 +69,7 @@ import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Alignment.Companion.CenterStart
 import androidx.compose.ui.Alignment.Companion.CenterVertically
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -109,6 +113,7 @@ import com.dapascript.mever.core.common.ui.component.MeverDialog
 import com.dapascript.mever.core.common.ui.component.rememberInterstitialAd
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp10
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp1160
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp12
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp120
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp14
@@ -126,7 +131,9 @@ import com.dapascript.mever.core.common.ui.theme.Dimens.Dp48
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp52
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp6
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp64
+import com.dapascript.mever.core.common.ui.theme.Dimens.Dp720
 import com.dapascript.mever.core.common.ui.theme.Dimens.Dp8
+import com.dapascript.mever.core.common.util.isWideTablet
 import com.dapascript.mever.core.common.ui.theme.MeverBlack
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.colors
 import com.dapascript.mever.core.common.ui.theme.MeverThemeAttr.isDarkMode
@@ -177,7 +184,7 @@ internal fun QuickToolVideoToAudioScreen(
         uri?.let { selectVideo(it) }
     }
     val onPickVideo = {
-        if (!uiState.isConverting && !uiState.isInspecting) {
+        if (uiState.isConverting.not() && uiState.isInspecting.not()) {
             videoPickerLauncher.launch("video/*")
         }
     }
@@ -238,6 +245,7 @@ internal fun VideoToAudioContent(
     onPlayAudio: (File) -> Unit,
     onShareAudio: (File) -> Unit
 ) {
+    val deviceType = LocalDeviceType.current
     val listState = rememberLazyListState()
     val isCollapsed by remember {
         derivedStateOf {
@@ -246,17 +254,21 @@ internal fun VideoToAudioContent(
     }
 
     val shareTitle = stringResource(R.string.share)
-    val actionMenus = (uiState.conversionState as? Success)?.let { success ->
-        listOf(
-            ActionMenu(
-                icon = R.drawable.ic_share,
-                nameIcon = shareTitle,
-                onClickActionMenu = { onShareAudio(success.file) }
+    val successFile = (uiState.conversionState as? Success)?.file
+    val actionMenus = remember(successFile, shareTitle, onShareAudio) {
+        successFile?.let { file ->
+            listOf(
+                ActionMenu(
+                    icon = R.drawable.ic_share,
+                    nameIcon = shareTitle,
+                    onClickActionMenu = { onShareAudio(file) }
+                )
             )
-        )
-    }.orEmpty()
+        }.orEmpty()
+    }
 
     BaseScreen(
+        lockOrientation = deviceType == PHONE,
         topBarArgs = TopBarArgs(
             title = if (isCollapsed) stringResource(R.string.audio_extractor) else "",
             actionMenus = actionMenus
@@ -307,7 +319,7 @@ private fun VideoToAudioBody(
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }
             .distinctUntilChanged()
-            .filter { !it }
+            .filter { it.not() }
             .collect {
                 if (listState.firstVisibleItemIndex == 0) {
                     val headerSize = listState.layoutInfo.visibleItemsInfo
@@ -321,7 +333,12 @@ private fun VideoToAudioBody(
             }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isPhone = deviceType == PHONE
+        val isWideTablet = isWideTablet(deviceType)
+        val horizontalPadding = if (isPhone) Dp24 else Dp32
+        val contentMaxWidth = if (isWideTablet) Dp1160 else Dp720
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -336,7 +353,7 @@ private fun VideoToAudioBody(
                 )
             }
             CompositionLocalProvider(LocalOverscrollFactory provides null) {
-                LazyColumn(
+                Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -344,70 +361,83 @@ private fun VideoToAudioBody(
                             side = Bottom,
                             isVisible = showBottomFade
                         ),
-                    state = listState,
-                    contentPadding = PaddingValues(bottom = uiState.getBottomPadding())
+                    contentAlignment = TopCenter
                 ) {
-                    item {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    top = Dp16,
-                                    start = Dp24,
-                                    end = Dp24,
-                                    bottom = Dp20
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .then(
+                                if (isPhone) Modifier.fillMaxWidth()
+                                else Modifier
+                                    .widthIn(max = contentMaxWidth)
+                                    .fillMaxWidth()
+                            ),
+                        state = listState,
+                        contentPadding = PaddingValues(bottom = uiState.getBottomPadding())
+                    ) {
+                        item(key = "header", contentType = "header") {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        top = Dp16,
+                                        start = horizontalPadding,
+                                        end = horizontalPadding,
+                                        bottom = Dp20
+                                    )
+                                    .graphicsLayer {
+                                        alpha = headerAlpha
+                                        translationY = (1f - headerAlpha) * -20f
+                                    },
+                                verticalArrangement = spacedBy(Dp6)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.audio_extractor),
+                                    style = typography.h2.copy(fontSize = Sp32),
+                                    color = colors.blackWhite
                                 )
-                                .graphicsLayer {
-                                    alpha = headerAlpha
-                                    translationY = (1f - headerAlpha) * -20f
-                                },
-                            verticalArrangement = spacedBy(Dp6)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.audio_extractor),
-                                style = typography.h2.copy(fontSize = Sp32),
-                                color = colors.blackWhite
-                            )
-                            Text(
-                                text = stringResource(R.string.audio_extractor_desc),
-                                style = typography.body2,
-                                color = colors.grayMutedGray
-                            )
+                                Text(
+                                    text = stringResource(R.string.audio_extractor_desc),
+                                    style = typography.body2,
+                                    color = colors.grayMutedGray
+                                )
+                            }
                         }
-                    }
-                    item {
-                        if (deviceType == PHONE) {
-                            PhoneVideoToAudioLayout(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = Dp24),
-                                uiState = uiState,
-                                outputFileNameState = outputFileNameState,
-                                onPickVideo = onPickVideo
-                            )
-                        } else {
-                            TabletVideoToAudioLayout(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = Dp24),
-                                uiState = uiState,
-                                outputFileNameState = outputFileNameState,
-                                onPickVideo = onPickVideo,
-                                onConvert = onConvert,
-                                onClear = onClear,
-                                onPlayAudio = onPlayAudio
-                            )
+                        item(key = "video_to_audio_content", contentType = "video_to_audio_content") {
+                            if (isWideTablet) {
+                                TabletVideoToAudioLayout(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = horizontalPadding),
+                                    uiState = uiState,
+                                    outputFileNameState = outputFileNameState,
+                                    onPickVideo = onPickVideo,
+                                    onConvert = onConvert,
+                                    onClear = onClear,
+                                    onPlayAudio = onPlayAudio
+                                )
+                            } else {
+                                PhoneVideoToAudioLayout(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = horizontalPadding),
+                                    uiState = uiState,
+                                    outputFileNameState = outputFileNameState,
+                                    onPickVideo = onPickVideo
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            if (deviceType == PHONE) {
+            if (isWideTablet.not()) {
                 BottomActionDock(
                     uiState = uiState,
                     outputFileName = outputFileNameState.text.toString(),
                     isProActive = isProActive,
                     showDivider = showBottomFade,
+                    isTablet = isPhone.not(),
                     onPickVideo = onPickVideo,
                     onConvert = onConvert,
                     onClear = onClear,
@@ -431,6 +461,7 @@ private fun BottomActionDock(
     outputFileName: String,
     isProActive: Boolean,
     showDivider: Boolean,
+    isTablet: Boolean = false,
     onPickVideo: () -> Unit,
     onConvert: () -> Unit,
     onClear: () -> Unit,
@@ -440,7 +471,8 @@ private fun BottomActionDock(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.whiteDark)
-            .navigationBarsPadding()
+            .navigationBarsPadding(),
+        horizontalAlignment = CenterHorizontally
     ) {
         if (showDivider) {
             HorizontalDivider(
@@ -451,8 +483,16 @@ private fun BottomActionDock(
         }
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Dp24, vertical = Dp16)
+                .then(
+                    if (isTablet) Modifier
+                        .widthIn(max = Dp720)
+                        .fillMaxWidth()
+                    else Modifier.fillMaxWidth()
+                )
+                .padding(
+                    horizontal = if (isTablet) Dp32 else Dp24,
+                    vertical = Dp16
+                )
         ) {
             ActionButtonsSection(
                 uiState = uiState,
@@ -566,7 +606,7 @@ private fun VideoStageCard(
                         )
                     )
                 )
-                .onCustomClick(enabled = !isBusy) { onPickVideo() },
+                .onCustomClick(enabled = isBusy.not()) { onPickVideo() },
             contentAlignment = Center
         ) {
             DashedBorderOverlay(
@@ -630,7 +670,7 @@ private fun VideoStageCard(
             contentAlignment = Center
         ) {
             val thumbnail = video.thumbnail
-            if (thumbnail != null && !thumbnail.isRecycled) {
+            if (thumbnail != null && thumbnail.isRecycled.not()) {
                 Image(
                     bitmap = thumbnail.asImageBitmap(),
                     contentDescription = video.fileName,
@@ -651,7 +691,7 @@ private fun VideoStageCard(
                         ),
                     contentAlignment = Center
                 ) {
-                    if (!isBusy) {
+                    if (isBusy.not()) {
                         Icon(
                             modifier = Modifier.size(Dp48),
                             painter = painterResource(R.drawable.ic_audio_extractor),
@@ -676,7 +716,7 @@ private fun VideoStageCard(
         }
 
         // Structured metadata & Change action footer (matching MediaOptimizer)
-        if (!isSuccess) {
+        if (isSuccess.not()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -708,7 +748,7 @@ private fun VideoStageCard(
                     }
                 }
 
-                if (!isBusy) {
+                if (isBusy.not()) {
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
@@ -748,19 +788,25 @@ private fun DashedBorderOverlay(
     strokeWidth: Dp,
     modifier: Modifier = Modifier
 ) {
-    Canvas(
-        modifier = modifier.padding(strokeWidth / 2)
-    ) {
-        val radiusPx = cornerRadius.toPx()
-        drawRoundRect(
-            color = color,
-            cornerRadius = CornerRadius(radiusPx, radiusPx),
-            style = Stroke(
-                width = strokeWidth.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 12f), 0f)
-            )
-        )
-    }
+    Box(
+        modifier = modifier
+            .padding(strokeWidth / 2)
+            .drawWithCache {
+                val radiusPx = cornerRadius.toPx()
+                val corner = CornerRadius(radiusPx, radiusPx)
+                val stroke = Stroke(
+                    width = strokeWidth.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 12f), 0f)
+                )
+                onDrawBehind {
+                    drawRoundRect(
+                        color = color,
+                        cornerRadius = corner,
+                        style = stroke
+                    )
+                }
+            }
+    )
 }
 
 @Composable
@@ -1010,7 +1056,7 @@ private fun VideoToAudioStageDetails(
         Column(verticalArrangement = spacedBy(Dp16)) {
             when (stage) {
                 StageView.IDLE -> {
-                    if (!errorMessage.isNullOrBlank()) {
+                    if (errorMessage.isNullOrBlank().not()) {
                         ErrorBannerCard(message = errorMessage)
                     } else {
                         VideoToAudioIdleStepsCard()
@@ -1022,10 +1068,10 @@ private fun VideoToAudioStageDetails(
                         AudioOutputConfigCard(
                             video = video,
                             outputFileNameState = outputFileNameState,
-                            enabled = !uiState.isConverting
+                            enabled = uiState.isConverting.not()
                         )
                     }
-                    if (!errorMessage.isNullOrBlank()) {
+                    if (errorMessage.isNullOrBlank().not()) {
                         ErrorBannerCard(message = errorMessage)
                     }
                 }
@@ -1351,7 +1397,7 @@ private fun ConversionSuccessCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (!formatLabel.isNullOrBlank()) {
+                if (formatLabel.isNullOrBlank().not()) {
                     Surface(
                         shape = CircleShape,
                         color = colors.lightSoftPurpleDarkPurple
@@ -1555,7 +1601,7 @@ private fun ActionButtonsSection(
                 val canConvert = video != null &&
                     video.hasAudioTrack &&
                     outputFileName.isNotBlank() &&
-                    !uiState.isConverting
+                    uiState.isConverting.not()
                 MeverButton(
                     modifier = Modifier
                         .weight(1f)
@@ -1579,7 +1625,7 @@ private fun ActionButtonsSection(
                         if (video == null) onPickVideo() else onConvert()
                     }
                 )
-                if (video != null && !uiState.isConverting) {
+                if (video != null && uiState.isConverting.not()) {
                     MeverButton(
                         modifier = Modifier
                             .weight(0.38f)
