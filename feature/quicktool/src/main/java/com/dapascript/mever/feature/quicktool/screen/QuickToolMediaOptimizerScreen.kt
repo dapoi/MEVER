@@ -1366,29 +1366,10 @@ private fun LiveComparisonCard(
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = SpaceBetween,
-            verticalAlignment = CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.output_settings_label),
-                style = typography.label2,
-                color = colors.blackWhite.copy(alpha = 0.62f)
-            )
-            Surface(
-                shape = CircleShape,
-                color = if (isDarkMode) colors.whiteDark.copy(alpha = 0.72f) else colors.whiteDarkGray,
-                border = if (isDarkMode) BorderStroke(Dp1, colors.blackWhite.copy(alpha = 0.10f)) else null
-            ) {
-                Text(
-                    modifier = Modifier.padding(horizontal = Dp10, vertical = Dp4),
-                    text = outputFormatLabel,
-                    style = typography.labelBold2,
-                    color = colors.blackWhite
-                )
-            }
-        }
+        ResultDetailRow(
+            label = stringResource(R.string.output_settings_label),
+            value = outputFormatLabel
+        )
 
         footerHint?.let { hint ->
             Text(
@@ -2098,8 +2079,8 @@ private fun OptimizerActionButtons(
                     MeverButton(
                         title = stringResource(R.string.optimize_another),
                         buttonType = Outlined(
-                            borderColor = colors.blackWhite.copy(alpha = 0.25f),
-                            contentColor = colors.blackWhite
+                            borderColor = colors.purpleSoftPurple,
+                            contentColor = colors.purpleSoftPurple
                         ),
                         modifier = Modifier
                             .weight(1f)

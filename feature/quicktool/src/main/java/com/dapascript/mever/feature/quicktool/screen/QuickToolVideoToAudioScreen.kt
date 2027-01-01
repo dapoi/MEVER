@@ -101,6 +101,7 @@ import com.dapascript.mever.core.common.R
 import com.dapascript.mever.core.common.base.BaseScreen
 import com.dapascript.mever.core.common.ui.attr.MeverButtonAttr.MeverButtonType.Filled
 import com.dapascript.mever.core.common.ui.attr.MeverButtonAttr.MeverButtonType.Outlined
+import com.dapascript.mever.core.common.ui.attr.MeverTopBarAttr.ActionMenu
 import com.dapascript.mever.core.common.ui.attr.MeverTopBarAttr.TopBarArgs
 import com.dapascript.mever.core.common.ui.component.MeverBannerAd
 import com.dapascript.mever.core.common.ui.component.MeverButton
@@ -141,6 +142,7 @@ import com.dapascript.mever.core.common.util.convertToTimeFormat
 import com.dapascript.mever.core.common.util.fadingEdge
 import com.dapascript.mever.core.common.util.getTwoDecimals
 import com.dapascript.mever.core.common.util.navigateToMusic
+import com.dapascript.mever.core.common.util.navigateToMusicFolder
 import com.dapascript.mever.core.common.util.onClickWithAds
 import com.dapascript.mever.core.common.util.onCustomClick
 import com.dapascript.mever.core.common.util.shareContent
@@ -243,9 +245,21 @@ internal fun VideoToAudioContent(
         }
     }
 
+    val shareTitle = stringResource(R.string.share)
+    val actionMenus = (uiState.conversionState as? Success)?.let { success ->
+        listOf(
+            ActionMenu(
+                icon = R.drawable.ic_share,
+                nameIcon = shareTitle,
+                onClickActionMenu = { onShareAudio(success.file) }
+            )
+        )
+    }.orEmpty()
+
     BaseScreen(
         topBarArgs = TopBarArgs(
-            title = if (isCollapsed) stringResource(R.string.audio_extractor) else ""
+            title = if (isCollapsed) stringResource(R.string.audio_extractor) else "",
+            actionMenus = actionMenus
         ),
         onBackHandler = onBack
     ) {
@@ -258,8 +272,7 @@ internal fun VideoToAudioContent(
             onPickVideo = onPickVideo,
             onConvert = onConvert,
             onClear = onClear,
-            onPlayAudio = onPlayAudio,
-            onShareAudio = onShareAudio
+            onPlayAudio = onPlayAudio
         )
     }
 }
@@ -274,8 +287,7 @@ private fun VideoToAudioBody(
     onPickVideo: () -> Unit,
     onConvert: () -> Unit,
     onClear: () -> Unit,
-    onPlayAudio: (File) -> Unit,
-    onShareAudio: (File) -> Unit
+    onPlayAudio: (File) -> Unit
 ) {
     val deviceType = LocalDeviceType.current
     val showBottomFade by remember { derivedStateOf { listState.canScrollForward } }
@@ -383,8 +395,7 @@ private fun VideoToAudioBody(
                                 onPickVideo = onPickVideo,
                                 onConvert = onConvert,
                                 onClear = onClear,
-                                onPlayAudio = onPlayAudio,
-                                onShareAudio = onShareAudio
+                                onPlayAudio = onPlayAudio
                             )
                         }
                     }
@@ -400,8 +411,7 @@ private fun VideoToAudioBody(
                     onPickVideo = onPickVideo,
                     onConvert = onConvert,
                     onClear = onClear,
-                    onPlayAudio = onPlayAudio,
-                    onShareAudio = onShareAudio
+                    onPlayAudio = onPlayAudio
                 )
             } else {
                 MeverBannerAd(
@@ -424,8 +434,7 @@ private fun BottomActionDock(
     onPickVideo: () -> Unit,
     onConvert: () -> Unit,
     onClear: () -> Unit,
-    onPlayAudio: (File) -> Unit,
-    onShareAudio: (File) -> Unit
+    onPlayAudio: (File) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -451,8 +460,7 @@ private fun BottomActionDock(
                 onPickVideo = onPickVideo,
                 onConvert = onConvert,
                 onClear = onClear,
-                onPlayAudio = onPlayAudio,
-                onShareAudio = onShareAudio
+                onPlayAudio = onPlayAudio
             )
         }
         MeverBannerAd(
@@ -496,7 +504,6 @@ private fun TabletVideoToAudioLayout(
     onConvert: () -> Unit,
     onClear: () -> Unit,
     onPlayAudio: (File) -> Unit,
-    onShareAudio: (File) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -526,8 +533,7 @@ private fun TabletVideoToAudioLayout(
                 onPickVideo = onPickVideo,
                 onConvert = onConvert,
                 onClear = onClear,
-                onPlayAudio = onPlayAudio,
-                onShareAudio = onShareAudio
+                onPlayAudio = onPlayAudio
             )
         }
     }
@@ -1063,7 +1069,7 @@ private fun VideoToAudioIdleStepsCard() {
             .padding(Dp16),
         verticalArrangement = spacedBy(Dp12)
     ) {
-        steps.forEachIndexed { index, (title, subtitle) ->
+        steps.forEachIndexed { index, [title, subtitle] ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = spacedBy(Dp12),
@@ -1241,6 +1247,7 @@ private fun ConversionSuccessCard(
     fileSizeBytes: Long,
     formatLabel: String?
 ) {
+    val context = LocalContext.current
     val accentColor = colors.purpleSoftPurple
 
     Column(
@@ -1373,6 +1380,44 @@ private fun ConversionSuccessCard(
                         .height(Dp28)
                 )
             }
+
+            HorizontalDivider(
+                thickness = Dp1,
+                color = colors.blackWhite.copy(alpha = 0.08f)
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Dp8))
+                    .onCustomClick { navigateToMusicFolder(context) }
+                    .padding(vertical = Dp2),
+                horizontalArrangement = SpaceBetween,
+                verticalAlignment = CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.saved_to_label),
+                    style = typography.label2,
+                    color = colors.blackWhite.copy(alpha = 0.6f)
+                )
+                Row(
+                    verticalAlignment = CenterVertically,
+                    horizontalArrangement = spacedBy(Dp4)
+                ) {
+                    Text(
+                        text = "Music",
+                        style = typography.labelBold1,
+                        color = accentColor,
+                        maxLines = 1
+                    )
+                    Icon(
+                        modifier = Modifier.size(Dp14),
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_arrow_started),
+                        tint = accentColor,
+                        contentDescription = null
+                    )
+                }
+            }
         }
     }
 }
@@ -1464,55 +1509,40 @@ private fun ActionButtonsSection(
     onPickVideo: () -> Unit,
     onConvert: () -> Unit,
     onClear: () -> Unit,
-    onPlayAudio: (File) -> Unit,
-    onShareAudio: (File) -> Unit
+    onPlayAudio: (File) -> Unit
 ) {
     val video = uiState.selectedVideo
 
     when (val conversionState = uiState.conversionState) {
         is Success -> {
-            Column(verticalArrangement = spacedBy(Dp10)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = spacedBy(Dp12)
-                ) {
-                    MeverButton(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(Dp52),
-                        title = stringResource(R.string.play_audio),
-                        trailingIcon = painterResource(R.drawable.ic_play),
-                        trailingIconSize = Dp20,
-                        buttonType = Filled(
-                            backgroundColor = colors.alwaysPurple,
-                            contentColor = colors.alwaysWhiteBlack
-                        ),
-                        onClick = { onPlayAudio(conversionState.file) }
-                    )
-                    MeverButton(
-                        modifier = Modifier
-                            .weight(0.58f)
-                            .height(Dp52),
-                        title = stringResource(R.string.share),
-                        trailingIcon = painterResource(R.drawable.ic_share),
-                        trailingIconSize = Dp18,
-                        buttonType = Outlined(
-                            borderColor = colors.purpleSoftPurple,
-                            contentColor = colors.purpleSoftPurple
-                        ),
-                        onClick = { onShareAudio(conversionState.file) }
-                    )
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = spacedBy(Dp12)
+            ) {
                 MeverButton(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(Dp48),
+                        .weight(1f)
+                        .height(Dp52),
                     title = stringResource(R.string.convert_another),
+                    textStyle = typography.bodyBold2,
                     buttonType = Outlined(
-                        borderColor = colors.blackWhite.copy(alpha = if (isDarkMode) 0.22f else 0.14f),
-                        contentColor = colors.blackWhite
+                        borderColor = colors.purpleSoftPurple,
+                        contentColor = colors.purpleSoftPurple
                     ),
                     onClick = onClear
+                )
+                MeverButton(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(Dp52),
+                    title = stringResource(R.string.play_audio),
+                    trailingIcon = painterResource(R.drawable.ic_play),
+                    trailingIconSize = Dp20,
+                    buttonType = Filled(
+                        backgroundColor = colors.alwaysPurple,
+                        contentColor = colors.alwaysWhiteBlack
+                    ),
+                    onClick = { onPlayAudio(conversionState.file) }
                 )
             }
         }

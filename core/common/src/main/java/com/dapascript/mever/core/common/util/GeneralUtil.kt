@@ -36,6 +36,8 @@ import android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 import android.os.Environment.DIRECTORY_DOWNLOADS
 import android.os.Environment.DIRECTORY_PICTURES
 import android.os.Environment.getExternalStoragePublicDirectory
+import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
 import android.provider.MediaStore.MediaColumns.DISPLAY_NAME
 import android.provider.MediaStore.MediaColumns.MIME_TYPE
@@ -380,6 +382,41 @@ fun navigateToSystemGallery(context: Context) {
     }
 }
 
+fun navigateToMusicFolder(context: Context) {
+    val musicFolderUri = DocumentsContract.buildDocumentUri(
+        "com.android.externalstorage.documents",
+        "primary:Music"
+    )
+    val folderIntent = Intent(ACTION_VIEW).apply {
+        setDataAndType(musicFolderUri, DocumentsContract.Document.MIME_TYPE_DIR)
+        addFlags(FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    try {
+        context.startActivity(folderIntent)
+    } catch (_: Exception) {
+        val musicAppIntent = Intent.makeMainSelectorActivity(
+            Intent.ACTION_MAIN,
+            Intent.CATEGORY_APP_MUSIC
+        ).apply { addFlags(FLAG_ACTIVITY_NEW_TASK) }
+
+        try {
+            context.startActivity(musicAppIntent)
+        } catch (_: Exception) {
+            val fallbackIntent = Intent(ACTION_VIEW).apply {
+                setDataAndType(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "audio/*")
+                addFlags(FLAG_ACTIVITY_NEW_TASK)
+            }
+
+            try {
+                context.startActivity(fallbackIntent)
+            } catch (_: Exception) {
+                Toast.makeText(context, R.string.music_folder_not_found, LENGTH_SHORT).show()
+            }
+        }
+    }
+}
+
 fun syncToGallery(context: Context, fileName: String) {
     val folder = File(getExternalStoragePublicDirectory(DIRECTORY_DOWNLOADS), "MEVER")
     val file = File(folder, fileName)
@@ -559,7 +596,7 @@ fun displayFileName(fileName: String) = try {
     val dateMatch = dateRegex.find(cleanName)
 
     if (dateMatch != null) {
-        val (year, month, day) = dateMatch.destructured
+        val [year, month, day] = dateMatch.destructured
         val monthName = DateFormatSymbols
             .getInstance(getDefault())
             .shortMonths
@@ -568,7 +605,7 @@ fun displayFileName(fileName: String) = try {
         val timeMatch = timeRegex.find(cleanName, dateMatch.range.last)
 
         val timeString = if (timeMatch != null) {
-            val (hour, minute, second) = timeMatch.destructured
+            val [hour, minute, second] = timeMatch.destructured
             "$hour:$minute:$second"
         } else ""
         val prefix = cleanName.substringBefore(dateMatch.value)
@@ -643,7 +680,7 @@ fun decodeResizedBitmap(
         decodeStream(it, null, options)
     }
 
-    val (height: Int, width: Int) = options.outHeight to options.outWidth
+    val [height: Int, width: Int] = options.outHeight to options.outWidth
     var inSampleSize = 1
     if (height > reqHeight || width > reqWidth) {
         val halfHeight: Int = height / 2
