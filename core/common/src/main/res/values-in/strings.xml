@@ -252,13 +252,13 @@
     <string name="color_theme_desc_pro">Personalisasi aplikasi dengan ungu klasik atau tema eksklusif Doodle</string>
     <string name="app_icon">Ikon Aplikasi</string>
     <string name="app_icon_desc">Kustomisasi ikon aplikasi di layar utama</string>
-    <string name="theme_palette_default">Ungu Klasik</string>
+    <string name="theme_palette_default">Klasik</string>
     <string name="icon_default">Klasik</string>
     <string name="app_icon_changed">Ikon aplikasi berhasil diubah</string>
     <string name="change_app_icon_title">Ganti Ikon Aplikasi</string>
     <string name="change_app_icon_desc">Apakah kamu ingin memperbarui ikon aplikasi di layar utama?</string>
     <string name="pro_expired_title">Langganan Berakhir</string>
-    <string name="pro_expired_desc">Keanggotaan Pro kamu telah berakhir. Ikon aplikasi kamu telah dikembalikan ke stkamur.</string>
+    <string name="pro_expired_desc">Keanggotaan Pro kamu telah berakhir. Ikon aplikasi kamu telah dikembalikan ke standar.</string>
     <string name="user_id_copied">ID Pengguna disalin ke papan klip</string>
     <string name="restart_required">Perlu Memulai Ulang</string>
     <string name="media_hidden">Media akan disembunyikan dari perangkat kamu. Silakan mulai ulang aplikasi untuk menerapkan perubahan.</string>

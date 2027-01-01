@@ -253,7 +253,7 @@
     <string name="color_theme_desc_pro">Personalize your app with classic purple or the exclusive Doodle theme</string>
     <string name="app_icon">App Icon</string>
     <string name="app_icon_desc">Customize your home screen launcher icon</string>
-    <string name="theme_palette_default">Classic Purple</string>
+    <string name="theme_palette_default">Classic</string>
     <string name="icon_default">Classic</string>
     <string name="icon_doodle" translatable="false">Doodle</string>
     <string name="app_icon_changed">App icon updated successfully</string>
