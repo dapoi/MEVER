@@ -336,7 +336,7 @@
     <string name="tap_to_preview">Tap to preview</string>
     <string name="preview_10s">Preview (10s)</string>
     <string name="estimated_size_disclaimer">Estimated sizes only. Actual output may vary depending on media content.</string>
-    <string name="download_location">Save Folder</string>
+    <string name="download_location">Directory</string>
     <string name="download_location_desc">Pick a folder allowed by Android. New downloads will be saved here.</string>
     <string name="base_folder_label">Location</string>
     <string name="folder_name_label">Folder Name</string>
