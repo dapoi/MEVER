@@ -65,7 +65,6 @@ import com.dapascript.mever.core.common.util.notification.QuickDownloadNotificat
 import com.dapascript.mever.core.common.util.notification.QuickDownloadNotificationHelper.showQuickDownloadNotification
 import com.dapascript.mever.core.common.util.recreateActivity
 import com.dapascript.mever.core.common.util.state.collectAsStateValue
-import kotlinx.coroutines.flow.combine
 import com.dapascript.mever.core.navigation.MainNavigation
 import com.dapascript.mever.core.navigation.base.BaseNavGraph
 import com.dapascript.mever.viewmodel.MainViewModel
@@ -73,9 +72,10 @@ import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @AndroidEntryPoint
@@ -101,7 +101,7 @@ class MainActivity : AppCompatActivity() {
         setContent {
             LaunchedEffect(Unit) {
                 if (isSystemSplashFinished.not()) {
-                    delay(1500.milliseconds)
+                    delay(1.seconds)
                     isSystemSplashFinished = true
                 }
             }
